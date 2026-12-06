@@ -289,7 +289,7 @@ config 探测 SSH 时使用 BatchMode=yes，避免卡在密码提示上。请先
 致谢
 
 · dwvwvvwvwb 提供了本项目使用的 aarch64 宿主 Android NDK 构建。
-· lzhiyong 提供了 Termux 兼容的 Android SDK 包。
+· lzhiyong 提供了 Termux 兼容的 Android SDK 包，以及最早让这个项目得以成立的 NDK 构建。
 · Cataclysm-DDA 开发团队。
 
 许可证

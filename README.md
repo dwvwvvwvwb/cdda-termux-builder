@@ -295,7 +295,7 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set GITHUB_TOKE
 Acknowledgements
 
 · dwvwvvwvwb for the aarch64-host Android NDK build used here.
-· lzhiyong for the Termux-compatible Android SDK package.
+· lzhiyong for the Termux-compatible Android SDK package, and for the NDK build that made this project possible in the first place.
 · The Cataclysm-DDA development team.
 
 License
