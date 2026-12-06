@@ -160,10 +160,15 @@ fi
 # Configure local.properties
 cd "$WORK_DIR/android" || { log_error "android directory missing"; exit 1; }
 log_step "Writing local.properties ..."
+# 不写 ndk.dir：AGP 会为此报废弃警告。NDK 由 setup 直接装在
+# $ANDROID_HOME/ndk/$NDK_VERSION，Gradle 按 override_ndkVersion 自动匹配。
+if [ ! -f "$ANDROID_NDK_HOME/ndk-build" ]; then
+    log_warn "NDK not found at %s" "$ANDROID_NDK_HOME"
+    log_warn "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
+fi
 cat > local.properties <<EOF
 j=$(nproc)
 sdk.dir=$ANDROID_HOME
-ndk.dir=$ANDROID_NDK_HOME
 override_ndkVersion=$NDK_VERSION
 override_compileSdkVersion=$(find_platform_version)
 override_targetSdkVersion=$(find_platform_version)

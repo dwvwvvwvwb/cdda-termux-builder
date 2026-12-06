@@ -160,8 +160,12 @@ github_ssh_usable() {
 }
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
-ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/android-ndk-r29}"
-NDK_VERSION="29.0.14206865"
+NDK_VERSION="28.1.13356709"
+# 上游压缩包解压出来的顶层目录名
+NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
+# NDK 直接装进 SDK 的标准位置（$ANDROID_HOME/ndk/<version>）。
+# local.properties 不再写 ndk.dir，Gradle 按 override_ndkVersion 在这里找。
+ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$NDK_VERSION}"
 
 BUILD_LOGS_DIR="${BUILD_LOGS_DIR:-$HOME/.cdda_build_logs}"
 mkdir -p "$BUILD_LOGS_DIR"
@@ -237,6 +241,14 @@ verify_checksum_and_retry() {
         fi
     done
     return 1
+}
+
+# 读取 NDK 自身的 Pkg.Revision（例如 28.1.13356709）
+ndk_revision() {
+    local ndk_dir="$1"
+    [ -f "$ndk_dir/source.properties" ] || return 1
+    sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "$ndk_dir/source.properties" \
+        | head -n1 | tr -d '[:space:]'
 }
 
 fix_ndk_clangpp() {

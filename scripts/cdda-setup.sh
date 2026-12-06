@@ -4,7 +4,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/cdda-common.sh"
 
-NDK_SHA256="02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b"
+NDK_SHA256="9f424d8143698b709e8e0af188572cb1e47c25399ca41da1b267db3307d47f78"
 SDK_SHA256="8a23d2a10897ad74e34e10d7d2647ed450fad194d622b8b46e1ebd44557171ad"
 
 YES_MODE=false
@@ -36,30 +36,6 @@ retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-1
 
 log_step "Checking NDK and SDK..."
 
-NDK_FILE="ndk.tar.xz"
-NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-r29-aarch64.tar.xz"
-if [ -n "$ANDROID_NDK_HOME" ] && [ -d "$ANDROID_NDK_HOME" ] && [ -f "$ANDROID_NDK_HOME/ndk-build" ]; then
-    log_info "NDK already exists %s" "$ANDROID_NDK_HOME"
-else
-    log_info "Downloading NDK..."
-    if ! verify_checksum_and_retry "$NDK_FILE" "$NDK_SHA256" "$NDK_URL"; then
-        log_error "NDK download or checksum failed"
-        exit 1
-    fi
-
-    log_info "Extracting NDK..."
-    target_dir=$(dirname "$ANDROID_NDK_HOME")
-    tar -xf "$NDK_FILE" -C "$target_dir"
-    if [ ! -f "$ANDROID_NDK_HOME/ndk-build" ]; then
-        log_error "NDK extraction failed: ndk-build not found"
-        exit 1
-    fi
-
-    fix_ndk_clangpp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
-
-    rm "$NDK_FILE"
-fi
-
 SDK_FILE="sdk.tar.xz"
 SDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-sdk/android-sdk-aarch64.tar.xz"
 if [ -n "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME/build-tools" ]; then
@@ -79,6 +55,42 @@ else
         exit 1
     fi
     rm "$SDK_FILE"
+fi
+
+# NDK 直接装进 SDK 的标准位置 $ANDROID_HOME/ndk/<version>：
+# local.properties 不写 ndk.dir，Gradle 按 override_ndkVersion 找它。
+NDK_FILE="ndk.tar.xz"
+NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.1/android-ndk-r28b-aarch64.tar.xz"
+if [ -f "$ANDROID_NDK_HOME/ndk-build" ]; then
+    log_info "NDK already exists %s" "$ANDROID_NDK_HOME"
+else
+    log_info "Downloading NDK..."
+    if ! verify_checksum_and_retry "$NDK_FILE" "$NDK_SHA256" "$NDK_URL"; then
+        log_error "NDK download or checksum failed"
+        exit 1
+    fi
+
+    log_info "Extracting NDK..."
+    ndk_parent="$(dirname "$ANDROID_NDK_HOME")"
+    mkdir -p "$ndk_parent"
+    rm -rf "$ANDROID_NDK_HOME"
+
+    # 包内顶层目录是 $NDK_PKG_DIRNAME，解到 ndk/ 下再改名成版本号目录（同盘 rename，不额外占空间）
+    tar -xf "$NDK_FILE" -C "$ndk_parent"
+    if [ ! -f "$ndk_parent/$NDK_PKG_DIRNAME/ndk-build" ]; then
+        log_error "NDK extraction failed: %s/ndk-build not found" "$NDK_PKG_DIRNAME"
+        exit 1
+    fi
+    mv "$ndk_parent/$NDK_PKG_DIRNAME" "$ANDROID_NDK_HOME"
+    rm -f "$NDK_FILE"
+
+    fix_ndk_clangpp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+
+    ndk_rev="$(ndk_revision "$ANDROID_NDK_HOME" || true)"
+    if [ -n "$ndk_rev" ] && [ "$ndk_rev" != "$NDK_VERSION" ]; then
+        log_warn "NDK Pkg.Revision is %s but expected %s" "$ndk_rev" "$NDK_VERSION"
+        log_warn "Gradle 的 override_ndkVersion 会找不到它，请更新 NDK_VERSION"
+    fi
 fi
 
 setup_cmake_ninja_symlinks

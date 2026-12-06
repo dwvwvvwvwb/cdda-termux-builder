@@ -262,7 +262,7 @@ ccache is installed automatically and enabled by default during builds. It cache
 How It Works
 
 1. Bootstrap – install.sh installs git if missing, reuses an existing checkout of this repository at ~/cdda-termux-builder when present (no pull), or shallow-clones it otherwise, then execs into ./scripts/cdda.sh.
-2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, and zip via pkg. Downloads and verifies the NDK and SDK from lzhiyong/termux-ndk, and creates cmake/ninja symlinks in the SDK directory.
+2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, and zip via pkg. Downloads and verifies the SDK (lzhiyong/termux-ndk), then the NDK (dwvwvvwvwb/android-ndk-aarch64, aarch64-host r28b), and unpacks the NDK straight into $ANDROID_HOME/ndk/28.1.13356709 so Gradle resolves it through override_ndkVersion instead of the deprecated ndk.dir. Creates cmake/ninja symlinks in the SDK directory.
 3. Configure – Shallow-clones the CDDA source over SSH when git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git succeeds (key already in ssh-agent), falling back to HTTPS otherwise, and checks out the specified tag. Resolves GITHUB_TOKEN from pass when unset. Creates local.properties with the SDK/NDK paths and version overrides.
 4. Build – Temporarily adds buildToolsVersion to app/build.gradle, forces the correct NDK toolchain (linux-x86_64), and runs ./gradlew assembleRelease (or debug). On success, locates the APK (>1MB) and sends a notification.
 
@@ -270,7 +270,7 @@ Troubleshooting
 
 **"Permission denied" for clang++ in the NDK**
 
-The script fixes the symlinks automatically. If the problem persists, delete ~/android-ndk-r29 and rerun ./cdda.sh setup.
+The script fixes the symlinks automatically. If the problem persists, delete $ANDROID_HOME/ndk/28.1.13356709 and rerun ./cdda.sh setup.
 
 **Gradle tries to download build-tools 30.0.3**
 
@@ -282,7 +282,7 @@ The script sets JAVA_HOME to OpenJDK 17 automatically. If multiple Java installa
 
 **Out of disk space**
 
-Clean old build artifacts and logs: rm -rf ~/Cataclysm-DDA ~/android-ndk-r29 ~/android-sdk ~/.cdda_build_logs/*. The script checks free space at startup and warns.
+Clean old build artifacts and logs: rm -rf ~/Cataclysm-DDA ~/android-sdk ~/.cdda_build_logs/*. The script checks free space at startup and warns.
 
 **HTTP 403 when fetching the latest tag**
 
@@ -294,7 +294,8 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set GITHUB_TOKE
 
 Acknowledgements
 
-· lzhiyong for the Termux-compatible Android NDK and SDK packages.
+· dwvwvvwvwb for the aarch64-host Android NDK build used here.
+· lzhiyong for the Termux-compatible Android SDK package.
 · The Cataclysm-DDA development team.
 
 License
