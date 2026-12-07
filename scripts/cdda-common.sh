@@ -135,13 +135,37 @@ _log() {
     echo -e "${_prefix} ${_txt}"
 }
 
+# Pull a token out of `pass show` output. Two layouts are understood:
+#   1. the plain pass one: the secret on the first line, metadata below
+#   2. "key=value" pairs, e.g. username=... / password=..., in any order
+# Anything that looks like "key=value" is never taken as the secret itself.
+pass_show_token() {
+    local entry="$1" out tok
+
+    out="$(pass show "$entry" 2>/dev/null)" || return 1
+    [ -n "$out" ] || return 1
+
+    tok="$(printf '%s\n' "$out" \
+        | sed -n 's/^[[:space:]]*password[[:space:]]*=[[:space:]]*//p' \
+        | head -n1 | tr -d '[:space:]')"
+
+    if [ -z "$tok" ]; then
+        tok="$(printf '%s\n' "$out" \
+            | awk 'NF && $0 !~ /^[[:space:]]*[A-Za-z0-9_.-]+[[:space:]]*=/ {print; exit}' \
+            | tr -d '[:space:]')"
+    fi
+
+    [ -n "$tok" ] || return 1
+    printf '%s' "$tok"
+}
+
 # Resolve GITHUB_TOKEN: explicit env var wins; otherwise try `pass`.
 # Silent no-op when pass is missing, the entry is absent, or decryption is cancelled.
 resolve_github_token() {
     [ -n "${GITHUB_TOKEN:-}" ] && return 0
     command -v pass &>/dev/null || return 0
     local entry="${GITHUB_TOKEN_PASS_ENTRY:-github_token}" tok=""
-    tok="$(pass show "$entry" 2>/dev/null | head -n1)"
+    tok="$(pass_show_token "$entry" || true)"
     if [ -n "$tok" ]; then
         GITHUB_TOKEN="$tok"
         log_info "Loaded GITHUB_TOKEN from pass entry '%s'" "$entry"

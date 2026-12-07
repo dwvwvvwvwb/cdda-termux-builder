@@ -216,7 +216,14 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 
 GitHub Token (Recommended)
 
-If `pass` is installed and a `github_token` entry exists, `config` and `patch` load it automatically — no need to `export GITHUB_TOKEN`. Set `GITHUB_TOKEN_PASS_ENTRY` to use a different entry name; the token must be on the first line of the entry.
+If `pass` is installed and a `github_token` entry exists, `config` and `patch` load it automatically — no need to `export GITHUB_TOKEN`. Set `GITHUB_TOKEN_PASS_ENTRY` to use a different entry name.
+
+Both entry layouts are understood: the plain one (secret on the first line, metadata below) and `key=value` pairs, where the `password=` line is used. `key=value` lines are never mistaken for the secret itself.
+
+```bash
+pass insert -m Git/github.com     # username=dwvwvvwvwb / password=github_pat_...
+GITHUB_TOKEN_PASS_ENTRY=Git/github.com ./cdda.sh config --yes latest
+```
 
 When TAG=latest, the script queries the GitHub Releases API to resolve the latest tag. This endpoint works anonymously, but the rate limits differ significantly:
 

@@ -226,6 +226,13 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 
 如果安装了 `pass` 且存有 `github_token` 条目，`config` 和 `patch` 会自动读取，无需手动 `export`。可用 GITHUB_TOKEN_PASS_ENTRY 指定其他条目名。
 
+两种条目格式都支持：传统格式（首行是密钥，下面跟元数据）和 `key=value` 键值对格式（取 `password=` 那一行）。形如 `key=value` 的行不会被当成密钥本身。
+
+```bash
+pass insert -m Git/github.com     # username=dwvwvvwvwb / password=github_pat_...
+GITHUB_TOKEN_PASS_ENTRY=Git/github.com ./cdda.sh config --yes latest
+```
+
 · classic token：勾选 repo 即可（公开仓库不勾通常也能读，但勾了更稳）。
 · fine-grained token：选择 CleverRaven/Cataclysm-DDA，权限给 Contents: Read。
 · 不设令牌脚本也能跑，只是会警告限流较低并继续匿名请求。
