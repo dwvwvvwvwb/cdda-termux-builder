@@ -7,8 +7,8 @@ for c in python3 python; do
 done
 
 if [ -z "$PY" ]; then
-    echo "i18n tool is for maintaining locales/*.po; not needed for normal builds." >&2
-    echo "To maintain translations, install Python first:" >&2
+    echo "Python is missing. It is a build dependency too (the shader step needs it," >&2
+    echo "and ./cdda.sh setup installs it). Install it with:" >&2
     echo "  pkg install python" >&2
     exit 1
 fi

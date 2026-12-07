@@ -89,15 +89,9 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
 
 可用语言由 locales/*.po 自动发现。新增语言只需把 .po 文件放进该目录，无需改代码。
 
-### 维护翻译（需要 Python）
+### 维护翻译
 
-普通构建**不需要 Python**。只有维护 locales/*.po 时才需要：
-
-```bash
-pkg install python
-```
-
-然后：
+`setup` 已经会装 Python（上游着色器编译步骤需要 `python3`），翻译者不必额外安装任何东西。然后：
 
 ```bash
 # 从源码提取 msgid，合并现有翻译，写回 .po（保留已翻译内容与 #. 注释）

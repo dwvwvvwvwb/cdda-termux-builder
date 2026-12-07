@@ -89,15 +89,9 @@ The UI is localized via a single locales/zh_CN.po file in the main branch. On fi
 
 Available languages are discovered from `locales/*.po`. Drop a new `.po` file there to add a language; no code changes needed.
 
-### Maintaining translations (requires Python)
+### Maintaining translations
 
-Normal builds **do not require Python**. Python is only needed when maintaining `locales/*.po`:
-
-```bash
-pkg install python
-```
-
-Then:
+`setup` already installs Python (the shader step upstream needs `python3`), so translators do not need to install anything extra. Then:
 
 ```bash
 # Extract msgids from source, merge with existing translations, write back to .po
