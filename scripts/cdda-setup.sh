@@ -89,7 +89,7 @@ else
     ndk_rev="$(ndk_revision "$ANDROID_NDK_HOME" || true)"
     if [ -n "$ndk_rev" ] && [ "$ndk_rev" != "$NDK_VERSION" ]; then
         log_warn "NDK Pkg.Revision is %s but expected %s" "$ndk_rev" "$NDK_VERSION"
-        log_warn "Gradle 的 override_ndkVersion 会找不到它，请更新 NDK_VERSION"
+        log_warn "Gradle's override_ndkVersion will not find it; update NDK_VERSION"
     fi
 fi
 

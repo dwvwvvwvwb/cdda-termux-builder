@@ -285,6 +285,12 @@ msgstr "android 目录不存在"
 msgid "Writing local.properties ..."
 msgstr "写入 local.properties ..."
 
+msgid "NDK not found at %s"
+msgstr "未在 %s 找到 NDK"
+
+msgid "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
+msgstr "请先运行 './cdda.sh setup'，否则 Gradle 会尝试自行下载"
+
 msgid "Project configuration complete!"
 msgstr "项目配置完成！"
 
@@ -449,8 +455,14 @@ msgstr "NDK 下载或校验失败"
 msgid "Extracting NDK..."
 msgstr "解压 NDK..."
 
-msgid "NDK extraction failed: ndk-build not found"
-msgstr "NDK 解压后未找到 ndk-build，可能解压失败"
+msgid "NDK extraction failed: %s/ndk-build not found"
+msgstr "NDK 解压后未找到 %s/ndk-build，可能解压失败"
+
+msgid "NDK Pkg.Revision is %s but expected %s"
+msgstr "NDK 的 Pkg.Revision 为 %s，但期望 %s"
+
+msgid "Gradle's override_ndkVersion will not find it; update NDK_VERSION"
+msgstr "Gradle 的 override_ndkVersion 将找不到它；请更新 NDK_VERSION"
 
 msgid "SDK already exists %s"
 msgstr "SDK 已存在：%s"
