@@ -1,3 +1,10 @@
+# Manual only.
+#
+# cdda-patch.sh is not part of the normal build pipeline anymore: the problem it
+# worked around is fixed in the build itself, so nothing consumes these
+# artifacts automatically. The workflow is kept because swapping libmain.so /
+# libc++_shared.so is still a useful stopgap when a similar mystery shows up:
+# run it by hand, then `./cdda.sh all --patch` (or `./cdda.sh patch`).
 name: Extract official Android libs
 
 on:
@@ -7,8 +14,6 @@ on:
         description: 'Official tag (empty = latest experimental)'
         required: false
         default: ''
-  schedule:
-    - cron: '37 * * * *'
 
 permissions:
   contents: write
@@ -30,18 +35,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
+          # Manual run means "do it now": no freshness check, no auto-skip.
           if [ -n "$INPUT_TAG" ]; then
-            TAG="$INPUT_TAG"; SKIP=false
+            TAG="$INPUT_TAG"
           else
             TAG=$(gh api repos/CleverRaven/Cataclysm-DDA/releases \
               --jq '[.[] | select(.tag_name | startswith("cdda-experimental-"))][0].tag_name')
-            PUB=$(gh api "repos/CleverRaven/Cataclysm-DDA/releases/tags/$TAG" --jq .published_at)
-            AGE=$(( $(date -u +%s) - $(date -u -d "$PUB" +%s) ))
-            echo "tag=$TAG age=${AGE}s"
-            [ "$AGE" -lt 1800 ] && SKIP=true || SKIP=false
           fi
           echo "tag=$TAG"   >> "$GITHUB_OUTPUT"
-          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
 
       - name: Check already released
         id: check

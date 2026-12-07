@@ -64,7 +64,7 @@ Commands:
   config [--yes] [tag]       Configure the project (tag can be a specific tag name or "latest")
   build [--clean] [--yes]    Build the APK (--clean cleans first)
   patch [--yes] [tag]        Patch the built APK with the official libmain.so + libc++_shared.so
-  all [--yes] [tag]          Run setup, config, build, and patch in sequence
+  all [--yes] [tag] [--patch] Run setup, config, and build (--patch also runs patch)
   clean                      Remove build artifacts only
   lang [zh_CN|en]            Set or show the UI language
   help                       Show help
@@ -174,13 +174,16 @@ BUILD_VARIANT=debug NOTIFY=false ./cdda.sh build
 
 ## Patching (official libmain.so)
 
-The self-built `libmain.so` may fail to load localization under certain NDK versions. The `patch` subcommand downloads the pre-extracted official `libmain.so` and `libc++_shared.so` from this repository's releases, replaces them in your built APK, re-signs it, and produces an installable `.apk`.
+The self-built `libmain.so` used to fail to load localization under certain NDK versions. That is fixed in the build now, so the patch step is **optional and off by default** — it stays around as a stopgap in case a similar problem shows up again. The `patch` subcommand downloads the pre-extracted official `libmain.so` and `libc++_shared.so` from this repository's releases, replaces them in your built APK, re-signs it, and produces an installable `.apk`.
 
-A GitHub Actions workflow in this repository checks the latest official experimental release every 15 minutes, extracts the two `.so` files, packs them into a 7z archive, and publishes it to this repository's releases using the official tag.
+The `Extract official Android libs` workflow handles the artifacts. It is **manual only** (`workflow_dispatch`, no cron): it takes an official tag, extracts the two `.so` files, packs them into a 7z archive, and publishes it to this repository's releases under the same tag. Run it from the Actions tab when you need a fresh set.
 
 ```bash
-# Full pipeline: setup -> config -> build -> patch
+# Normal pipeline: setup -> config -> build
 ./cdda.sh all --yes latest
+
+# Same, plus the optional patch step
+./cdda.sh all --yes latest --patch
 
 # Patch only (APK already built)
 ./cdda.sh patch --yes

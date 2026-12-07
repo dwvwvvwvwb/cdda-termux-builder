@@ -63,7 +63,8 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   setup [--yes]              安装系统依赖和 SDK/NDK（首次运行）
   config [--yes] [tag]       配置项目（tag 可以是具体标签名或 "latest" 获取最新）
   build [--clean] [--yes]    构建 APK（--clean 可清理后构建）
-  all [--yes] [tag]          依次执行 setup, config, build
+  patch [--yes] [tag]        用官方 libmain.so + libc++_shared.so 修补已构建的 APK
+  all [--yes] [tag] [--patch] 依次执行 setup, config, build（--patch 额外执行 patch）
   clean                      仅清理构建产物
   lang [zh_CN|en]            设置或显示界面语言
   help                       显示帮助
@@ -168,13 +169,16 @@ BUILD_VARIANT=debug NOTIFY=false ./cdda.sh build
 
 ## 打补丁（官方 libmain.so）
 
-自编译的 `libmain.so` 在部分 NDK 版本下存在本地化不加载的问题。`patch` 子命令会从构建器仓库的 release 里下载已提取的官方 `libmain.so` + `libc++_shared.so`，替换进你构建的 APK 并重新签名，输出一个可直接安装的 `.apk`。
+自编译的 `libmain.so` 曾在部分 NDK 版本下存在本地化不加载的问题，现在构建里已经修好了，所以打补丁这一步是**可选、默认关闭**的——留着是为了以后出现类似疑难时能当应急手段。`patch` 子命令会从构建器仓库的 release 里下载已提取的官方 `libmain.so` + `libc++_shared.so`，替换进你构建的 APK 并重新签名，输出一个可直接安装的 `.apk`。
 
-构建器仓库的 GitHub Actions 每 15 分钟检查一次官方最新 experimental 版本，自动提取两个 `.so`、7z 打包、发到本仓库的 release（tag 与官方一致）。
+产物由 `Extract official Android libs` 工作流生成，**只能手动触发**（`workflow_dispatch`，已去掉定时任务）：指定官方 tag 后提取两个 `.so`、7z 打包、以同一 tag 发到本仓库的 release。需要新的一份时去 Actions 页面手动跑。
 
 ```bash
-# 全流程：setup -> config -> build -> patch
+# 常规流程：setup -> config -> build
 ./cdda.sh all --yes latest
+
+# 同上，附带可选的打补丁步骤
+./cdda.sh all --yes latest --patch
 
 # 只打补丁（已构建过）
 ./cdda.sh patch --yes

@@ -11,7 +11,7 @@ Commands:
   config [--yes] [tag]       Configure project (tag can be "latest" or a specific tag).
   build [--clean] [--yes]    Build APK (--clean cleans before build).
   patch [--yes] [tag]        Patch built APK with official libmain.so + libc++_shared.so.
-  all [--yes] [tag]          Run setup, config, build, patch in sequence.
+  all [--yes] [tag] [--patch] Run setup, config, build (--patch: also patch).
   clean                      Only clean build artifacts.
   lang [zh_CN|en]            Set or show the UI language.
   help                       Show this help.
@@ -26,6 +26,7 @@ Environment:
 
 Examples:
   ./cdda.sh all --yes latest
+  ./cdda.sh all --yes latest --patch
   ./cdda.sh patch --yes
   ./cdda.sh config --yes cdda-experimental-2026-03-24-2310
   ./cdda.sh build --clean
@@ -37,11 +38,17 @@ show_help() {
 }
 
 YES_FLAG=""
+PATCH_FLAG=false
 ARGS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y)
             YES_FLAG="--yes"
+            shift
+            ;;
+        --patch)
+            # all is build-only by default; the lib swap is opt-in (see below)
+            PATCH_FLAG=true
             shift
             ;;
         *)
@@ -74,7 +81,13 @@ case "$1" in
         "$SCRIPT_DIR/cdda-setup.sh" $YES_FLAG
         "$SCRIPT_DIR/cdda-config.sh" $YES_FLAG "$@"
         "$SCRIPT_DIR/cdda-build.sh" $YES_FLAG
-        "$SCRIPT_DIR/cdda-patch.sh" $YES_FLAG "$@"
+        # cdda-patch.sh is no longer part of the normal pipeline: what it worked
+        # around is fixed in the build. It is kept for the next case where
+        # swapping libmain.so / libc++_shared.so is a useful stopgap, so it runs
+        # only when asked for.
+        if [ "$PATCH_FLAG" = true ]; then
+            "$SCRIPT_DIR/cdda-patch.sh" $YES_FLAG "$@"
+        fi
         ;;
     clean)
         shift
