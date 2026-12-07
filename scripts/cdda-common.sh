@@ -161,10 +161,11 @@ github_ssh_usable() {
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 NDK_VERSION="28.1.13356709"
-# 上游压缩包解压出来的顶层目录名
+# Top-level directory inside the upstream NDK archive
 NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
-# NDK 直接装进 SDK 的标准位置（$ANDROID_HOME/ndk/<version>）。
-# local.properties 不再写 ndk.dir，Gradle 按 override_ndkVersion 在这里找。
+# NDK install location under the SDK: $ANDROID_HOME/ndk/<version>.
+# local.properties no longer sets ndk.dir; Gradle resolves the NDK via
+# override_ndkVersion.
 ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$NDK_VERSION}"
 
 BUILD_LOGS_DIR="${BUILD_LOGS_DIR:-$HOME/.cdda_build_logs}"
@@ -243,7 +244,7 @@ verify_checksum_and_retry() {
     return 1
 }
 
-# 读取 NDK 自身的 Pkg.Revision（例如 28.1.13356709）
+# Read the NDK's own Pkg.Revision (e.g. 28.1.13356709)
 ndk_revision() {
     local ndk_dir="$1"
     [ -f "$ndk_dir/source.properties" ] || return 1

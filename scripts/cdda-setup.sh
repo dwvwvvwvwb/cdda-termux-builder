@@ -57,8 +57,9 @@ else
     rm "$SDK_FILE"
 fi
 
-# NDK 直接装进 SDK 的标准位置 $ANDROID_HOME/ndk/<version>：
-# local.properties 不写 ndk.dir，Gradle 按 override_ndkVersion 找它。
+# The NDK is installed straight into the SDK standard location:
+# $ANDROID_HOME/ndk/<version>. local.properties omits ndk.dir; Gradle finds
+# the NDK through override_ndkVersion.
 NDK_FILE="ndk.tar.xz"
 NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.1/android-ndk-r28b-aarch64.tar.xz"
 if [ -f "$ANDROID_NDK_HOME/ndk-build" ]; then
@@ -75,7 +76,8 @@ else
     mkdir -p "$ndk_parent"
     rm -rf "$ANDROID_NDK_HOME"
 
-    # 包内顶层目录是 $NDK_PKG_DIRNAME，解到 ndk/ 下再改名成版本号目录（同盘 rename，不额外占空间）
+    # The archive unpacks to $NDK_PKG_DIRNAME; rename it to the version dir inside ndk/
+    # (same-filesystem rename, no extra copy).
     tar -xf "$NDK_FILE" -C "$ndk_parent"
     if [ ! -f "$ndk_parent/$NDK_PKG_DIRNAME/ndk-build" ]; then
         log_error "NDK extraction failed: %s/ndk-build not found" "$NDK_PKG_DIRNAME"

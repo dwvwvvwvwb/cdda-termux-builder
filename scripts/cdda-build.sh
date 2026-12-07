@@ -109,7 +109,7 @@ build_android_core() {
 
     generate_lang_stats "$WORK_DIR"
 
-    export NDK_HOST_TAG=linux-x86_64   # aarch64 NDK 里 linux-aarch64 是指向它的符号链接
+    export NDK_HOST_TAG=linux-x86_64   # in the aarch64 NDK, linux-aarch64 symlinks to this dir
 
     if [ -z "$JAVA_HOME" ]; then
         if command -v java >/dev/null 2>&1; then
