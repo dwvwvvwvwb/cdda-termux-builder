@@ -267,7 +267,7 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 工作原理
 
 1. 引导 – install.sh 在缺少 git 时安装；如果 ~/cdda-termux-builder 已存在本仓库的 checkout 就直接复用（不拉取更新），否则浅克隆构建器仓库；随后 exec 进入 ./scripts/cdda.sh。
-2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache。下载并校验 SDK（lzhiyong/termux-ndk），再下载并校验 NDK（dwvwvvwvwb/android-ndk-aarch64，aarch64 宿主的 r28b），把 NDK 直接解包进 $ANDROID_HOME/ndk/28.1.13356709，让 Gradle 通过 override_ndkVersion 定位它，不再依赖已废弃的 ndk.dir。同时自动创建 cmake/ninja 符号链接到 SDK 目录。
+2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、zip、python、glslang（着色器编译步骤需要 python3 和 glslangValidator；Debian 上该验证器包名为 glslang-tools）。下载并校验 SDK（lzhiyong/termux-ndk），再下载并校验 NDK（dwvwvvwvwb/android-ndk-aarch64，aarch64 宿主的 r28b），把 NDK 直接解包进 $ANDROID_HOME/ndk/28.1.13356709，让 Gradle 通过 override_ndkVersion 定位它，不再依赖已废弃的 ndk.dir。同时自动创建 cmake/ninja 符号链接到 SDK 目录。
 3. 配置阶段 – git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git 成功时（ssh-agent 中已有密钥）通过 SSH 浅克隆 CDDA 源码，否则回退到 HTTPS；切换到指定标签。GITHUB_TOKEN 未设置且装有 pass 时自动读取令牌。创建 local.properties，写入 SDK/NDK 路径和版本覆盖。
 4. 构建阶段 – 临时向 app/build.gradle 添加 buildToolsVersion，强制使用正确的 NDK 工具链（linux-x86_64），运行 ./gradlew assembleRelease（或 debug）。成功后定位 APK（>1MB）并发送通知。
 

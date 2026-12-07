@@ -29,7 +29,11 @@ retry_command "pkg update -y" || {
 }
 
 log_step "Installing required packages..."
-retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-17 coreutils which cmake ninja ccache 7zip zip || {
+# python3 + glslangValidator are needed by the shader step upstream added
+# (preBuild -> compileShaders -> tools/build_shaders.py). On Debian the
+# validator comes from glslang-tools; in Termux the package is glslang, and
+# python ships python3.
+retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-17 coreutils which cmake ninja ccache 7zip zip python glslang || {
     log_error "Failed to install required packages"
     exit 1
 }
