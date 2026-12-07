@@ -159,17 +159,29 @@ pass_show_token() {
     printf '%s' "$tok"
 }
 
+# Pass entries tried in order when GITHUB_TOKEN_PASS_ENTRY is unset:
+#   github_token    - this project's own convention
+#   Git/github.com  - where setup-keychain-pass.sh (and the git-credential-pass
+#                     helper it installs) stores GitHub credentials
+PASS_TOKEN_ENTRY_DEFAULTS="github_token Git/github.com"
+
 # Resolve GITHUB_TOKEN: explicit env var wins; otherwise try `pass`.
-# Silent no-op when pass is missing, the entry is absent, or decryption is cancelled.
+# GITHUB_TOKEN_PASS_ENTRY may list several entry names, whitespace-separated;
+# the first one that yields a token wins.
+# Silent no-op when pass is missing, no entry exists, or decryption is cancelled.
 resolve_github_token() {
     [ -n "${GITHUB_TOKEN:-}" ] && return 0
     command -v pass &>/dev/null || return 0
-    local entry="${GITHUB_TOKEN_PASS_ENTRY:-github_token}" tok=""
-    tok="$(pass_show_token "$entry" || true)"
-    if [ -n "$tok" ]; then
-        GITHUB_TOKEN="$tok"
-        log_info "Loaded GITHUB_TOKEN from pass entry '%s'" "$entry"
-    fi
+    local entries entry tok=""
+    entries="${GITHUB_TOKEN_PASS_ENTRY:-$PASS_TOKEN_ENTRY_DEFAULTS}"
+    for entry in $entries; do
+        tok="$(pass_show_token "$entry" || true)"
+        if [ -n "$tok" ]; then
+            GITHUB_TOKEN="$tok"
+            log_info "Loaded GITHUB_TOKEN from pass entry '%s'" "$entry"
+            return 0
+        fi
+    done
     return 0
 }
 

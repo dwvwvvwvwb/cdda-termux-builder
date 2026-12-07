@@ -207,7 +207,7 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 | `LIBS_REPO` | `dwvwvvwvwb/cdda-termux-builder` | Repository holding the extracted `.so` files |
 | `LIBS_ARCH` | `arm64` | `arm64` (64-bit) or `arm32` (32-bit) |
 | `PATCH_CACHE_DIR` | `~/.cdda_patch_cache` | Cache directory for downloads and intermediates |
-| `GITHUB_TOKEN_PASS_ENTRY` | `github_token` | `pass` entry name used when GITHUB_TOKEN is unset |
+| `GITHUB_TOKEN_PASS_ENTRY` | `github_token Git/github.com` | `pass` entry names to try, whitespace-separated; first hit wins |
 
 ### Prerequisites
 
@@ -216,13 +216,13 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 
 GitHub Token (Recommended)
 
-If `pass` is installed and a `github_token` entry exists, `config` and `patch` load it automatically — no need to `export GITHUB_TOKEN`. Set `GITHUB_TOKEN_PASS_ENTRY` to use a different entry name.
+If `pass` is installed and a `github_token` entry exists, `config` and `patch` load it automatically — no need to `export GITHUB_TOKEN`. By default it tries `github_token`, then `Git/github.com` — the entry that `setup-keychain-pass.sh` writes for its `git-credential-pass` helper. Set `GITHUB_TOKEN_PASS_ENTRY` to a whitespace-separated list to change the lookup order.
 
 Both entry layouts are understood: the plain one (secret on the first line, metadata below) and `key=value` pairs, where the `password=` line is used. `key=value` lines are never mistaken for the secret itself.
 
 ```bash
 pass insert -m Git/github.com     # username=dwvwvvwvwb / password=github_pat_...
-GITHUB_TOKEN_PASS_ENTRY=Git/github.com ./cdda.sh config --yes latest
+./cdda.sh config --yes latest     # found automatically
 ```
 
 When TAG=latest, the script queries the GitHub Releases API to resolve the latest tag. This endpoint works anonymously, but the rate limits differ significantly:

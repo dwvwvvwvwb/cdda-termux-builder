@@ -202,7 +202,7 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 | `LIBS_REPO` | `dwvwvvwvwb/cdda-termux-builder` | 存放已提取 `.so` 的仓库 |
 | `LIBS_ARCH` | `arm64` | `arm64`（64 位）或 `arm32`（32 位） |
 | `PATCH_CACHE_DIR` | `~/.cdda_patch_cache` | 下载和中间文件的缓存目录 |
-| `GITHUB_TOKEN_PASS_ENTRY` | `github_token` | pass 条目名，GITHUB_TOKEN 未设置时使用 |
+| `GITHUB_TOKEN_PASS_ENTRY` | `github_token Git/github.com` | 依次尝试的 pass 条目名，空格分隔，取第一个命中的 |
 
 ### 前置条件
 
@@ -224,13 +224,13 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 ./cdda.sh all --yes latest
 ```
 
-如果安装了 `pass` 且存有 `github_token` 条目，`config` 和 `patch` 会自动读取，无需手动 `export`。可用 GITHUB_TOKEN_PASS_ENTRY 指定其他条目名。
+如果安装了 `pass` 且存有 `github_token` 条目，`config` 和 `patch` 会自动读取，无需手动 `export`。默认依次尝试 `github_token` 和 `Git/github.com`——后者正是 `setup-keychain-pass.sh` 给它安装的 `git-credential-pass` 助手写入的条目。可用 GITHUB_TOKEN_PASS_ENTRY 指定空格分隔的候选列表来调整顺序。
 
 两种条目格式都支持：传统格式（首行是密钥，下面跟元数据）和 `key=value` 键值对格式（取 `password=` 那一行）。形如 `key=value` 的行不会被当成密钥本身。
 
 ```bash
 pass insert -m Git/github.com     # username=dwvwvvwvwb / password=github_pat_...
-GITHUB_TOKEN_PASS_ENTRY=Git/github.com ./cdda.sh config --yes latest
+./cdda.sh config --yes latest     # 会自动读到
 ```
 
 · classic token：勾选 repo 即可（公开仓库不勾通常也能读，但勾了更稳）。
