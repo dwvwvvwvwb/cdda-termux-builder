@@ -196,13 +196,67 @@ github_ssh_usable() {
 }
 
 ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
-NDK_VERSION="28.1.13356709"
-# Top-level directory inside the upstream NDK archive
-NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
-# NDK install location under the SDK: $ANDROID_HOME/ndk/<version>.
-# local.properties no longer sets ndk.dir; Gradle resolves the NDK via
-# override_ndkVersion.
-ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_HOME/ndk/$NDK_VERSION}"
+
+# ---------------------------------------------------------------------------
+# NDK selection
+#
+#   r28b (default) - self-built aarch64 NDK (clang 19). This is the version
+#                    CDDA is developed and tested against, so upstream bug
+#                    reports stay credible.
+#   r29            - lzhiyong's aarch64 NDK (clang 21), downloaded separately
+#                    from lzhiyong/termux-ndk. Builds noticeably faster on some
+#                    heavy TUs, but it is not the NDK CDDA targets.
+#
+# Pick one with `--ndk <choice>` on the command line or CDDA_NDK=<choice> in
+# the environment. The per-command option parsers do not need to handle it:
+# the scan below runs before they do.
+# ---------------------------------------------------------------------------
+CDDA_NDK="${CDDA_NDK:-r28b}"
+
+_ndk_prev=""
+for _ndk_arg in "$@"; do
+    [ "$_ndk_prev" = "--ndk" ] && CDDA_NDK="$_ndk_arg"
+    _ndk_prev="$_ndk_arg"
+done
+unset _ndk_prev _ndk_arg
+
+# Keep an explicit ANDROID_NDK_HOME even when set_ndk runs more than once.
+_NDK_HOME_OVERRIDE="${ANDROID_NDK_HOME:-}"
+
+# set_ndk <choice> fills NDK_VERSION, NDK_PKG_DIRNAME, NDK_URL, NDK_SHA256 and
+# ANDROID_NDK_HOME. NDK install location under the SDK: $ANDROID_HOME/ndk/<ver>;
+# local.properties omits ndk.dir and Gradle resolves it via override_ndkVersion.
+set_ndk() {
+    case "$1" in
+        r28b|28|mine)
+            CDDA_NDK="r28b"
+            NDK_VERSION="28.1.13356709"
+            NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
+            NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.1/android-ndk-r28b-aarch64.tar.xz"
+            NDK_SHA256="9f424d8143698b709e8e0af188572cb1e47c25399ca41da1b267db3307d47f78"
+            ;;
+        r29|29|lzy|lzhiyong)
+            CDDA_NDK="r29"
+            NDK_VERSION="29.0.14206865"
+            NDK_PKG_DIRNAME="android-ndk-r29"
+            NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-r29-aarch64.tar.xz"
+            NDK_SHA256="02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b"
+            ;;
+        *)
+            log_error "Unknown NDK choice: %s (valid: r28b, r29)" "$1"
+            return 1
+            ;;
+    esac
+
+    if [ -n "$_NDK_HOME_OVERRIDE" ]; then
+        ANDROID_NDK_HOME="$_NDK_HOME_OVERRIDE"
+    else
+        ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+    fi
+    return 0
+}
+
+set_ndk "$CDDA_NDK" || exit 1
 
 BUILD_LOGS_DIR="${BUILD_LOGS_DIR:-$HOME/.cdda_build_logs}"
 mkdir -p "$BUILD_LOGS_DIR"

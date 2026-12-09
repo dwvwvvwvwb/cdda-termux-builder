@@ -109,7 +109,14 @@ build_android_core() {
 
     generate_lang_stats "$WORK_DIR"
 
-    export NDK_HOST_TAG=linux-x86_64   # in the aarch64 NDK, linux-aarch64 symlinks to this dir
+    # The self-built r28b keeps its toolchain under prebuilt/linux-x86_64 (with
+    # linux-aarch64 symlinked to it), while lzhiyong's r29 only ships
+    # prebuilt/linux-aarch64. Pick whichever actually exists.
+    if [ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64" ]; then
+        export NDK_HOST_TAG=linux-x86_64
+    else
+        export NDK_HOST_TAG=linux-aarch64
+    fi
 
     if [ -z "$JAVA_HOME" ]; then
         if command -v java >/dev/null 2>&1; then

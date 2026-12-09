@@ -11,6 +11,7 @@ TAG=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y) YES_MODE=true; shift ;;
+        --ndk) shift; if [ $# -gt 0 ]; then shift; fi ;;
         *) [ -z "$TAG" ] && TAG="$1"; shift ;;
     esac
 done
@@ -166,6 +167,7 @@ if [ ! -f "$ANDROID_NDK_HOME/ndk-build" ]; then
     log_warn "NDK not found at %s" "$ANDROID_NDK_HOME"
     log_warn "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
 fi
+log_info "Using NDK %s (%s)" "$CDDA_NDK" "$NDK_VERSION"
 cat > local.properties <<EOF
 j=$(nproc)
 sdk.dir=$ANDROID_HOME

@@ -11,6 +11,7 @@ The script handles everything automatically: installing dependencies, downloadin
 - **One-command setup** – Paste one command in a fresh Termux; the bootstrap installs `git` if missing, clones the builder, and runs the full build.
 - **Source management** – Clones CDDA and checks out the latest tag (or any specified tag).
 - **Auto-configuration** – Sets `buildToolsVersion`, `override_ndkVersion`, and SDK versions.
+- **Selectable NDK** – `--ndk r28b` (default, the version CDDA targets) or `r29` (lzhiyong's build, faster on some translation units).
 - **Retry on failure** – Retries the build up to 3 times.
 - **APK validation** – Rejects empty or sub-1MB invalid APKs.
 - **Optional notifications** – Sends a notification via Termux:API when the build finishes.
@@ -69,10 +70,16 @@ Commands:
   lang [zh_CN|en]            Set or show the UI language
   help                       Show help
 
+Options:
+  --ndk r28b|r29             NDK choice: r28b (default, the version CDDA targets)
+                             or r29 (lzhiyong's build, downloaded separately;
+                             faster on some files)
+
 Environment variables:
   WORK_DIR        Source directory (default: ~/Cataclysm-DDA)
   BUILD_VARIANT   Build variant: release/debug (default: release)
   NOTIFY          Send notifications: true/false (default: true)
+  CDDA_NDK        NDK choice, same as --ndk (default: r28b)
   CDDA_LANG       UI language: en/zh_CN (default: auto-detect)
   GITHUB_TOKEN    Optional GitHub Personal Access Token (see "GitHub Token" below)
 ```
@@ -164,11 +171,17 @@ Examples
 
 # Build a debug variant without notifications
 BUILD_VARIANT=debug NOTIFY=false ./cdda.sh build
+
+# Use lzhiyong's r29 (clang 21; faster on some files, downloaded separately)
+./cdda.sh all --yes latest --ndk r29
+
+# Same via the environment
+CDDA_NDK=r29 ./cdda.sh all --yes latest
 ```
 
 ## Patching (official libmain.so)
 
-The self-built `libmain.so` used to fail to load localization under certain NDK versions. That is fixed in the build now, so the patch step is **optional and off by default** — it stays around as a stopgap in case a similar problem shows up again. The `patch` subcommand downloads the pre-extracted official `libmain.so` and `libc++_shared.so` from this repository's releases, replaces them in your built APK, re-signs it, and produces an installable `.apk`.
+The self-built `libmain.so` used to fail to load localization under certain NDK versions. That is fixed in the build now, so the patch step is **optional and off by default** — it stays around as a stopgap in case a similar problem shows up again. If `--ndk r29` builds end up with a missing UI translation, switch back to the default r28b first; if the NDK version really is the cause, fall back to `--patch` below. The `patch` subcommand downloads the pre-extracted official `libmain.so` and `libc++_shared.so` from this repository's releases, replaces them in your built APK, re-signs it, and produces an installable `.apk`.
 
 The `Extract official Android libs` workflow handles the artifacts. It is **manual only** (`workflow_dispatch`, no cron): it takes an official tag, extracts the two `.so` files, packs them into a 7z archive, and publishes it to this repository's releases under the same tag. Run it from the Actions tab when you need a fresh set.
 
@@ -266,15 +279,24 @@ ccache is installed automatically and enabled by default during builds. It cache
 How It Works
 
 1. Bootstrap – install.sh installs git if missing, reuses an existing checkout of this repository at ~/cdda-termux-builder when present (no pull), or shallow-clones it otherwise, then execs into ./scripts/cdda.sh.
-2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, zip, python, and glslang via pkg (python3 and glslangValidator are required by the shader step; on Debian the validator is packaged as glslang-tools). Downloads and verifies the SDK (lzhiyong/termux-ndk), then the NDK (dwvwvvwvwb/android-ndk-aarch64, aarch64-host r28b), and unpacks the NDK straight into $ANDROID_HOME/ndk/28.1.13356709 so Gradle resolves it through override_ndkVersion instead of the deprecated ndk.dir. Creates cmake/ninja symlinks in the SDK directory.
+2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, zip, python, and glslang via pkg (python3 and glslangValidator are required by the shader step; on Debian the validator is packaged as glslang-tools). Downloads and verifies the SDK (lzhiyong/termux-ndk). The NDK has two sources:
+
+   - **r28b (default)**: downloads and verifies `dwvwvvwvwb/android-ndk-aarch64` (aarch64-host r28b) and unpacks it into `$ANDROID_HOME/ndk/28.1.13356709`. This is the version CDDA targets, so issues/PRs built with it stay reproducible.
+   - **r29**: downloads and verifies `android-ndk-r29-aarch64.tar.xz` from `lzhiyong/termux-ndk` and unpacks it into `$ANDROID_HOME/ndk/29.0.14206865` (clang 21). Builds faster on some template-heavy translation units, but it is not the NDK CDDA defaults to. Note lzhiyong's SDK package does **not** include an NDK; this one is fetched separately. The builder reuses lzhiyong's official build instead of maintaining its own: rebuilding it would only yield the same clang 21, and the extra tuning gains are uncertain, so it is not worth a second maintenance line.
+
+   Either way Gradle resolves it through `override_ndkVersion` instead of the deprecated `ndk.dir`. Creates cmake/ninja symlinks in the SDK directory.
 3. Configure – Shallow-clones the CDDA source over SSH when git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git succeeds (key already in ssh-agent), falling back to HTTPS otherwise, and checks out the specified tag. Resolves GITHUB_TOKEN from pass when unset. Creates local.properties with the SDK/NDK paths and version overrides.
-4. Build – Temporarily adds buildToolsVersion to app/build.gradle, forces the correct NDK toolchain (linux-x86_64), and runs ./gradlew assembleRelease (or debug). On success, locates the APK (>1MB) and sends a notification.
+4. Build – Temporarily adds buildToolsVersion to app/build.gradle, selects the NDK host tag that actually exists (linux-x86_64 for r28b, linux-aarch64 for r29), and runs ./gradlew assembleRelease (or debug). On success, locates the APK (>1MB) and sends a notification.
 
 Troubleshooting
 
 **"Permission denied" for clang++ in the NDK**
 
 The script fixes the symlinks automatically. If the problem persists, delete $ANDROID_HOME/ndk/28.1.13356709 and rerun ./cdda.sh setup.
+
+**`--ndk r29` reports NDK 29.0.14206865 not found**
+
+lzhiyong's SDK package does not bundle an NDK. `--ndk r29` downloads android-ndk-r29-aarch64.tar.xz from lzhiyong/termux-ndk and unpacks it to `$ANDROID_HOME/ndk/29.0.14206865`. If the download failed (network or checksum), delete that directory and rerun `./cdda.sh setup --ndk r29`, or go back to the default `--ndk r28b`.
 
 **Gradle tries to download build-tools 30.0.3**
 
@@ -298,8 +320,8 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set GITHUB_TOKE
 
 Acknowledgements
 
-· dwvwvvwvwb for the aarch64-host Android NDK build used here.
-· lzhiyong for the Termux-compatible Android SDK package, and for the NDK build that made this project possible in the first place.
+· dwvwvvwvwb for the aarch64-host r28b NDK build used here (ThinLTO + PGO, maintained alongside this script).
+· lzhiyong for the Termux-compatible Android SDK package, and for the aarch64 r29 NDK that made this project possible in the first place and is still the faster option for some translation units.
 · The Cataclysm-DDA development team.
 
 License
