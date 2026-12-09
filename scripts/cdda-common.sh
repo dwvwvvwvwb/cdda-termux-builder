@@ -232,8 +232,8 @@ set_ndk() {
             CDDA_NDK="r28b"
             NDK_VERSION="28.1.13356709"
             NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
-            NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.1/android-ndk-r28b-aarch64.tar.xz"
-            NDK_SHA256="9f424d8143698b709e8e0af188572cb1e47c25399ca41da1b267db3307d47f78"
+            NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.2/android-ndk-r28b-aarch64.tar.xz"
+            NDK_SHA256="f712e37b2c4b3ef26eda2eb8e5060ed30b5a23b3180301da4af4ef4f66169ff2"
             ;;
         r29|29|lzy|lzhiyong)
             CDDA_NDK="r29"
