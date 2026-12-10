@@ -11,7 +11,7 @@
 - **一条命令安装** – 在全新 Termux 粘贴一条命令，自动补齐 `git`、克隆仓库、跑完整构建。
 - **源码管理** – 自动克隆 CDDA 并切换到最新标签（或任意指定标签）。
 - **自动配置** – 设置 `buildToolsVersion`、`override_ndkVersion` 和 SDK 版本。
-- **可选 NDK** – `--ndk r28b`（默认，CDDA 对标版本）或 `r29`（lzhiyong 的构建，部分编译单元更快）。
+- **可选 NDK** – `--ndk r28b`（默认，CDDA 对标版本）、`r30`（lzhiyong 当前构建，部分编译单元更快）或 `r29`（上游已删除，需自备压缩包）。
 - **失败重试** – 构建失败自动重试最多 3 次。
 - **APK 验证** – 拒绝空文件或小于 1MB 的无效 APK。
 - **可选通知** – 使用 Termux:API 在构建完成时发送通知。
@@ -71,14 +71,18 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   help                       显示帮助
 
 选项:
-  --ndk r28b|r29             NDK 选择：r28b（默认，CDDA 对标版本）或 r29
-                             （lzhiyong 的构建，单独下载，部分文件构建更快）
+  --ndk r28b|r29|r30         NDK 选择：r28b（默认，CDDA 对标版本）、
+                             r30（lzhiyong 当前构建，clang 21，只能在 Android 上跑）
+                             或 r29（上游已删除，需自备压缩包）
 
 环境变量:
   WORK_DIR        源码目录（默认 ~/Cataclysm-DDA）
   BUILD_VARIANT   构建变体 release/debug（默认 release）
   NOTIFY          是否发送通知 true/false（默认 true）
   CDDA_NDK        NDK 选择，等同 --ndk（默认 r28b）
+  CDDA_NDK_TARBALL  本地 NDK 压缩包，不下载
+  CDDA_NDK_URL    NDK 压缩包的镜像地址
+  CDDA_NDK_SHA256 该压缩包的校验和（留空则不校验）
   CDDA_LANG       界面语言 en/zh_CN（默认自动检测）
   GITHUB_TOKEN    可选的 GitHub Personal Access Token（见下方"GitHub 令牌"）
 ```
@@ -166,11 +170,14 @@ CDDA_LANG=zh_CN ./cdda.sh all --yes latest
 # 构建 debug 版本，不发送通知
 BUILD_VARIANT=debug NOTIFY=false ./cdda.sh build
 
-# 改用 lzhiyong 的 r29（clang 21，部分文件更快；单独下载）
-./cdda.sh all --yes latest --ndk r29
+# 改用 lzhiyong 的 r30（clang 21，只能在 Android 上跑）
+./cdda.sh all --yes latest --ndk r30
+
+# r29 已被上游删除，指定自己的那份
+CDDA_NDK_TARBALL=~/android-ndk-r29-aarch64.tar.xz ./cdda.sh all --yes latest --ndk r29
 
 # 或者用环境变量
-CDDA_NDK=r29 ./cdda.sh all --yes latest
+CDDA_NDK=r28b ./cdda.sh all --yes latest
 ```
 
 ## 打补丁（官方 libmain.so）
@@ -273,14 +280,15 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 工作原理
 
 1. 引导 – install.sh 在缺少 git 时安装；如果 ~/cdda-termux-builder 已存在本仓库的 checkout 就直接复用（不拉取更新），否则浅克隆构建器仓库；随后 exec 进入 ./scripts/cdda.sh。
-2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、zip、python、glslang（着色器编译步骤需要 python3 和 glslangValidator；Debian 上该验证器包名为 glslang-tools）。下载并校验 SDK（lzhiyong/termux-ndk）。NDK 有两种来源：
+2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、zip、python、glslang（着色器编译步骤需要 python3 和 glslangValidator；Debian 上该验证器包名为 glslang-tools）。下载并校验 SDK（lzhiyong/termux-ndk）。NDK 有三种来源：
 
    - **r28b（默认）**：下载并校验 `dwvwvvwvwb/android-ndk-aarch64`（aarch64 宿主的 r28b），解包进 `$ANDROID_HOME/ndk/28.1.13356709`。这是 CDDA 对标的版本，提交 issue/PR 时用它能保证可复现。
-   - **r29**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r29-aarch64.tar.xz`（clang 21），解包进 `$ANDROID_HOME/ndk/29.0.14206865`。在部分模板密集的编译单元上构建更快，但不是 CDDA 默认使用的版本。注意 lzhiyong 的 SDK 包**不含** NDK，这一份是单独下载的。r29 直接复用 lzhiyong 的官方构建、不再自建：自建一遍得到的还是同一个 clang 21，额外的调优收益不确定，不值得再维护一份。
+   - **r30**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r30-aarch64.tar.xz`（clang 21），解包进 `$ANDROID_HOME/ndk/30.0.16248370`。在部分模板密集的编译单元上构建更快。它的宿主机工具是**动态链接 bionic**，解释器写死 `/system/bin/linker64`，所以只能在 Android/Termux 上跑，proot 或普通 aarch64 Linux 里起不来。
+   - **r29**：上游在 2026-12-09 发布 r30 时删掉了这个附件，并复用 `android-ndk` 标签，原地址已经 404。已装好的不受影响；要重装必须自备 `android-ndk-r29-aarch64.tar.xz`，用 `CDDA_NDK_TARBALL=/path/to.tar.xz` 或 `CDDA_NDK_URL=<镜像>` 指定。
 
    无论哪种，Gradle 都通过 `override_ndkVersion` 定位它，不再依赖已废弃的 `ndk.dir`。同时自动创建 cmake/ninja 符号链接到 SDK 目录。
 3. 配置阶段 – git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git 成功时（ssh-agent 中已有密钥）通过 SSH 浅克隆 CDDA 源码，否则回退到 HTTPS；切换到指定标签。GITHUB_TOKEN 未设置且装有 pass 时自动读取令牌。创建 local.properties，写入 SDK/NDK 路径和版本覆盖。
-4. 构建阶段 – 临时向 app/build.gradle 添加 buildToolsVersion，强制使用正确的 NDK 工具链（linux-x86_64），运行 ./gradlew assembleRelease（或 debug）。成功后定位 APK（>1MB）并发送通知。
+4. 构建阶段 – 临时向 app/build.gradle 添加 buildToolsVersion，强制使用实际存在的 NDK 宿主机目录（r28b 和 r30 是 linux-x86_64，旧 r29 包是 linux-aarch64），运行 ./gradlew assembleRelease（或 debug）。成功后定位 APK（>1MB）并发送通知。
 
 常见问题
 
@@ -288,9 +296,17 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 
 脚本会自动修复符号链接。如果问题持续，删除 $ANDROID_HOME/ndk/28.1.13356709 并重新运行 ./cdda.sh setup。
 
-**--ndk r29 报 NDK 29.0.14206865 not found**
+**--ndk r29 提示 "no download URL"**
 
-lzhiyong 的 SDK 包不含 NDK。`--ndk r29` 会从 lzhiyong/termux-ndk 下载 `android-ndk-r29-aarch64.tar.xz` 并解包到 `$ANDROID_HOME/ndk/29.0.14206865`。如果下载失败（网络或校验和），删掉该目录后重跑 `./cdda.sh setup --ndk r29`，或改用默认的 --ndk r28b。
+上游把 r29 附件删了。三条路：用 `CDDA_NDK_TARBALL=/path/to.tar.xz` 把原始 `android-ndk-r29-aarch64.tar.xz` 交给脚本；用 `CDDA_NDK_URL` 指向自己的镜像（同时保留 `CDDA_NDK_SHA256`，原始校验和是 `02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b`）；或者改用 `--ndk r30`（同为 clang 21，只能在 Android 上跑）或默认的 r28b。
+
+**使用自己的 NDK 压缩包**
+
+```bash
+CDDA_NDK_TARBALL=~/android-ndk-r29-aarch64.tar.xz ./cdda.sh setup --ndk r29
+# 自己重打包的，校验和对不上，显式清空：
+CDDA_NDK_TARBALL=~/my-ndk.tar.xz CDDA_NDK_SHA256= ./cdda.sh setup --ndk r29
+```
 
 **Gradle 试图下载 build-tools 30.0.3**
 
@@ -315,7 +331,7 @@ config 探测 SSH 时使用 BatchMode=yes，避免卡在密码提示上。请先
 致谢
 
 · dwvwvvwvwb 提供了本项目使用的 aarch64 宿主 r28b NDK 构建（ThinLTO + PGO，与脚本一同维护）。
-· lzhiyong 提供了 Termux 兼容的 Android SDK 包，以及最早让这个项目得以成立的 aarch64 r29 NDK——它现在仍是部分编译单元上更快的选择。
+· lzhiyong 提供了 Termux 兼容的 Android SDK 包，以及最早让这个项目得以成立的 aarch64 r29 NDK（该附件后来已从其 release 中移除，r30 仍在）。
 · Cataclysm-DDA 开发团队。
 
 许可证

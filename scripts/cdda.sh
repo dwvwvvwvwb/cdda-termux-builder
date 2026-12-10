@@ -17,22 +17,26 @@ Commands:
   help                       Show this help.
 
 Options:
-  --ndk r28b|r29             NDK choice. r28b (default) is the version CDDA
-                             targets; r29 is the lzhiyong build (downloaded
-                             separately) and compiles some TUs faster.
+  --ndk r28b|r29|r30         NDK choice. r28b (default) is the version CDDA
+                             targets; r30 is the current lzhiyong build (clang
+                             21, Android-only); r29 was deleted upstream, so it
+                             needs CDDA_NDK_TARBALL or CDDA_NDK_URL.
 
 Environment:
   WORK_DIR        Source directory (default: ~/Cataclysm-DDA)
   BUILD_VARIANT   release or debug (default: release)
   NOTIFY          true/false (default: true)
   CDDA_NDK        NDK choice, same as --ndk (default: r28b)
+  CDDA_NDK_TARBALL  Local NDK archive to use instead of downloading
+  CDDA_NDK_URL    Mirror URL for the NDK archive
+  CDDA_NDK_SHA256 Checksum for that archive (empty = skip verification)
   CDDA_LANG       UI language: en/zh_CN (default: auto-detect)
   GITHUB_TOKEN    Optional GitHub Personal Access Token
   LIBS_REPO       Repo holding extracted official libs (default: dwvwvvwvwb/cdda-termux-builder)
 
 Examples:
   ./cdda.sh all --yes latest
-  ./cdda.sh all --yes latest --ndk r29
+  ./cdda.sh all --yes latest --ndk r30
   ./cdda.sh all --yes latest --patch
   ./cdda.sh patch --yes
   ./cdda.sh config --yes cdda-experimental-2026-03-24-2310
@@ -63,7 +67,7 @@ while [ $# -gt 0 ]; do
                 export CDDA_NDK="$2"
                 shift 2
             else
-                log_error "Missing value for --ndk (expected: r28b, r29)"
+                log_error "Missing value for --ndk (expected: r28b, r29, r30)"
                 exit 1
             fi
             ;;

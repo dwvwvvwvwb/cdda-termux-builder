@@ -203,9 +203,17 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 #   r28b (default) - self-built aarch64 NDK (clang 19). This is the version
 #                    CDDA is developed and tested against, so upstream bug
 #                    reports stay credible.
-#   r29            - lzhiyong's aarch64 NDK (clang 21), downloaded separately
-#                    from lzhiyong/termux-ndk. Builds noticeably faster on some
-#                    heavy TUs, but it is not the NDK CDDA targets.
+#   r30            - lzhiyong's current aarch64 NDK (clang 21), the only build
+#                    still published upstream. Builds noticeably faster on some
+#                    heavy TUs. Its host tools link dynamically against bionic
+#                    (/system/bin/linker64), so they run on Android/Termux only.
+#   r29            - lzhiyong's previous aarch64 NDK (clang 21). Upstream
+#                    deleted the asset when r30 shipped, so there is no default
+#                    URL: supply it with CDDA_NDK_TARBALL=/path/to.tar.xz or
+#                    CDDA_NDK_URL=<mirror>.
+#
+# Any choice can be overridden with CDDA_NDK_TARBALL (local archive),
+# CDDA_NDK_URL (mirror) and CDDA_NDK_SHA256 (empty string disables the check).
 #
 # Pick one with `--ndk <choice>` on the command line or CDDA_NDK=<choice> in
 # the environment. The per-command option parsers do not need to handle it:
@@ -235,18 +243,40 @@ set_ndk() {
             NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.2/android-ndk-r28b-aarch64.tar.xz"
             NDK_SHA256="f712e37b2c4b3ef26eda2eb8e5060ed30b5a23b3180301da4af4ef4f66169ff2"
             ;;
+        r30|30)
+            CDDA_NDK="r30"
+            NDK_VERSION="30.0.16248370"
+            NDK_PKG_DIRNAME="android-ndk-r30"
+            NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-r30-aarch64.tar.xz"
+            NDK_SHA256="b72c72f94583c5b4e717c82b383fe9daae60fd9fa76f50cc4e51ccc1c2d4c336"
+            ;;
         r29|29|lzy|lzhiyong)
             CDDA_NDK="r29"
             NDK_VERSION="29.0.14206865"
             NDK_PKG_DIRNAME="android-ndk-r29"
-            NDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-ndk/android-ndk-r29-aarch64.tar.xz"
+            # Upstream deleted this asset when it published r30; the old URL
+            # only 404s. Set CDDA_NDK_TARBALL or CDDA_NDK_URL to provide it.
+            NDK_URL=""
             NDK_SHA256="02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b"
             ;;
         *)
-            log_error "Unknown NDK choice: %s (valid: r28b, r29)" "$1"
+            log_error "Unknown NDK choice: %s (valid: r28b, r29, r30)" "$1"
             return 1
             ;;
     esac
+
+    # Explicit caller overrides win over the built-in defaults. Use ${VAR+x}
+    # so that CDDA_NDK_SHA256= (empty) really means "skip the checksum".
+    if [ "${CDDA_NDK_URL+x}" = x ]; then NDK_URL="$CDDA_NDK_URL"; fi
+    if [ "${CDDA_NDK_SHA256+x}" = x ]; then NDK_SHA256="$CDDA_NDK_SHA256"; fi
+    NDK_LOCAL_TARBALL="${CDDA_NDK_TARBALL:-}"
+    # Make a relative path absolute now, before any subcommand changes cwd.
+    if [ -n "$NDK_LOCAL_TARBALL" ]; then
+        case "$NDK_LOCAL_TARBALL" in
+            /*) ;;
+            *) NDK_LOCAL_TARBALL="$PWD/$NDK_LOCAL_TARBALL" ;;
+        esac
+    fi
 
     if [ -n "$_NDK_HOME_OVERRIDE" ]; then
         ANDROID_NDK_HOME="$_NDK_HOME_OVERRIDE"

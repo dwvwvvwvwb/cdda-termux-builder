@@ -507,22 +507,26 @@ msgid ""
 "  help                       Show this help.\n"
 "\n"
 "Options:\n"
-"  --ndk r28b|r29             NDK choice. r28b (default) is the version CDDA\n"
-"                             targets; r29 is the lzhiyong build (downloaded\n"
-"                             separately) and compiles some TUs faster.\n"
+"  --ndk r28b|r29|r30         NDK choice. r28b (default) is the version CDDA\n"
+"                             targets; r30 is the current lzhiyong build (clang\n"
+"                             21, Android-only); r29 was deleted upstream, so it\n"
+"                             needs CDDA_NDK_TARBALL or CDDA_NDK_URL.\n"
 "\n"
 "Environment:\n"
 "  WORK_DIR        Source directory (default: ~/Cataclysm-DDA)\n"
 "  BUILD_VARIANT   release or debug (default: release)\n"
 "  NOTIFY          true/false (default: true)\n"
 "  CDDA_NDK        NDK choice, same as --ndk (default: r28b)\n"
+"  CDDA_NDK_TARBALL  Local NDK archive to use instead of downloading\n"
+"  CDDA_NDK_URL    Mirror URL for the NDK archive\n"
+"  CDDA_NDK_SHA256 Checksum for that archive (empty = skip verification)\n"
 "  CDDA_LANG       UI language: en/zh_CN (default: auto-detect)\n"
 "  GITHUB_TOKEN    Optional GitHub Personal Access Token\n"
 "  LIBS_REPO       Repo holding extracted official libs (default: dwvwvvwvwb/cdda-termux-builder)\n"
 "\n"
 "Examples:\n"
 "  ./cdda.sh all --yes latest\n"
-"  ./cdda.sh all --yes latest --ndk r29\n"
+"  ./cdda.sh all --yes latest --ndk r30\n"
 "  ./cdda.sh all --yes latest --patch\n"
 "  ./cdda.sh patch --yes\n"
 "  ./cdda.sh config --yes cdda-experimental-2026-03-24-2310\n"
@@ -543,28 +547,32 @@ msgstr ""
 "  help                       显示帮助。\n"
 "\n"
 "选项:\n"
-"  --ndk r28b|r29             NDK 选择。r28b（默认）是 CDDA 对标的版本；\n"
-"                             r29 是 lzhiyong 的构建（单独下载），在部分编译单元上更快。\n"
+"  --ndk r28b|r29|r30         NDK 选择。r28b（默认）是 CDDA 对标的版本；\n"
+"                             r30 是当前 lzhiyong 的构建（clang 21，只能在\n"
+"                             Android 上跑）；r29 已被上游删除，需要\n"
+"                             CDDA_NDK_TARBALL 或 CDDA_NDK_URL。\n"
 "\n"
 "环境变量:\n"
 "  WORK_DIR        源码目录（默认 ~/Cataclysm-DDA）\n"
 "  BUILD_VARIANT   构建变体 release/debug（默认 release）\n"
 "  NOTIFY          是否发送通知 true/false（默认 true）\n"
 "  CDDA_NDK        NDK 选择，等同 --ndk（默认 r28b）\n"
+"  CDDA_NDK_TARBALL  本地 NDK 压缩包，不下载\n"
+"  CDDA_NDK_URL    NDK 压缩包的镜像地址\n"
+"  CDDA_NDK_SHA256 该压缩包的校验和（留空则不校验）\n"
 "  CDDA_LANG       界面语言 en/zh_CN（默认自动检测）\n"
 "  GITHUB_TOKEN    可选的 GitHub Personal Access Token\n"
 "  LIBS_REPO       存放已提取官方库的仓库（默认 dwvwvvwvwb/cdda-termux-builder）\n"
 "\n"
 "示例:\n"
 "  ./cdda.sh all --yes latest\n"
-"  ./cdda.sh all --yes latest --ndk r29\n"
+"  ./cdda.sh all --yes latest --ndk r30\n"
 "  ./cdda.sh all --yes latest --patch\n"
 "  ./cdda.sh patch --yes\n"
 "  ./cdda.sh config --yes cdda-experimental-2026-03-24-2310\n"
 "  ./cdda.sh build --clean\n"
 "  ./cdda.sh clean\n"
 "  ./cdda.sh lang zh_CN"
-
 
 # --- cdda.sh lang subcommand ---
 #. %s = current language tag
@@ -591,12 +599,38 @@ msgstr "运行 '%s lang' 查看可用语言。"
 
 # --- NDK selection ---
 #. %s = user-supplied NDK choice
-msgid "Unknown NDK choice: %s (valid: r28b, r29)"
-msgstr "未知的 NDK 选择: %s（可用: r28b, r29）"
+msgid "Unknown NDK choice: %s (valid: r28b, r29, r30)"
+msgstr "未知的 NDK 选择: %s（可用: r28b, r29, r30）"
 
-msgid "Missing value for --ndk (expected: r28b, r29)"
-msgstr "--ndk 缺少参数值（应为 r28b 或 r29）"
+msgid "Missing value for --ndk (expected: r28b, r29, r30)"
+msgstr "--ndk 缺少参数值（应为 r28b、r29 或 r30）"
 
-#. %s = choice (r28b/r29), %s = version string
+#. %s = local archive path
+msgid "Using local NDK archive %s"
+msgstr "使用本地 NDK 压缩包 %s"
+
+#. %s = path
+msgid "NDK archive not found: %s"
+msgstr "找不到 NDK 压缩包: %s"
+
+#. %s = archive path
+msgid "NDK checksum mismatch: %s"
+msgstr "NDK 校验和不匹配: %s"
+
+msgid "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
+msgstr "未设置 CDDA_NDK_SHA256，跳过本地压缩包的校验"
+
+#. %s = choice (r28b/r29/r30)
+msgid "NDK %s has no download URL; upstream no longer publishes it"
+msgstr "NDK %s 没有下载地址，上游已不再提供"
+
+msgid "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
+msgstr "可以用 CDDA_NDK_TARBALL=/path/to.tar.xz 指定本地压缩包，"
+
+#. %s = expected install path
+msgid "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s"
+msgstr "或用 CDDA_NDK_URL 指向镜像，也可以把解包好的 NDK 直接放到 %s"
+
+#. %s = choice (r28b/r29/r30), %s = version string
 msgid "Using NDK %s (%s)"
 msgstr "使用 NDK %s（%s）"

@@ -76,6 +76,9 @@ fi
 # prebuilt/linux-x86_64 with linux-aarch64 symlinked, r29 only ships
 # prebuilt/linux-aarch64).
 NDK_FILE="ndk.tar.xz"
+# True only when NDK_FILE is the downloaded temp copy, which we delete after
+# unpacking. A caller-supplied archive is read in place and never removed.
+NDK_FILE_TEMP=false
 
 # An extracted NDK always carries source.properties; ndk-build is present in the
 # official layout but not guaranteed in every repack, so accept either.
@@ -86,10 +89,33 @@ ndk_installed() {
 if ndk_installed "$ANDROID_NDK_HOME"; then
     log_info "NDK already exists %s" "$ANDROID_NDK_HOME"
 else
-    log_info "Downloading NDK %s..." "$CDDA_NDK"
-    if ! verify_checksum_and_retry "$NDK_FILE" "$NDK_SHA256" "$NDK_URL"; then
-        log_error "NDK download or checksum failed"
+    if [ -n "$NDK_LOCAL_TARBALL" ]; then
+        if [ ! -f "$NDK_LOCAL_TARBALL" ]; then
+            log_error "NDK archive not found: %s" "$NDK_LOCAL_TARBALL"
+            exit 1
+        fi
+        log_info "Using local NDK archive %s" "$NDK_LOCAL_TARBALL"
+        NDK_FILE="$NDK_LOCAL_TARBALL"
+        if [ -n "$NDK_SHA256" ]; then
+            if ! echo "$NDK_SHA256  $NDK_FILE" | sha256sum -c - >/dev/null 2>&1; then
+                log_error "NDK checksum mismatch: %s" "$NDK_LOCAL_TARBALL"
+                exit 1
+            fi
+        else
+            log_warn "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
+        fi
+    elif [ -z "$NDK_URL" ]; then
+        log_error "NDK %s has no download URL; upstream no longer publishes it" "$CDDA_NDK"
+        log_error "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
+        log_error "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s" "$ANDROID_NDK_HOME"
         exit 1
+    else
+        log_info "Downloading NDK %s..." "$CDDA_NDK"
+        NDK_FILE_TEMP=true
+        if ! verify_checksum_and_retry "$NDK_FILE" "$NDK_SHA256" "$NDK_URL"; then
+            log_error "NDK download or checksum failed"
+            exit 1
+        fi
     fi
 
     log_info "Extracting NDK..."
@@ -119,7 +145,7 @@ else
     if [ "$ndk_src" != "$ANDROID_NDK_HOME" ]; then
         mv "$ndk_src" "$ANDROID_NDK_HOME"
     fi
-    rm -f "$NDK_FILE"
+    [ "$NDK_FILE_TEMP" = true ] && rm -f "$NDK_FILE"
 
     ndk_prebuilt="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"
     if [ -d "$ndk_prebuilt/linux-x86_64" ]; then
