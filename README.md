@@ -11,7 +11,7 @@ The script handles everything automatically: installing dependencies, downloadin
 - **One-command setup** – Paste one command in a fresh Termux; the bootstrap installs `git` if missing, clones the builder, and runs the full build.
 - **Source management** – Clones CDDA and checks out the latest tag (or any specified tag).
 - **Auto-configuration** – Sets `buildToolsVersion`, `override_ndkVersion`, and SDK versions.
-- **Selectable NDK** – `--ndk r28b` (default, the version CDDA targets), `r30` (lzhiyong's current build, faster on some translation units) or `r29` (removed upstream; bring your own archive).
+- **Selectable NDK** – `--ndk r28b` (default, the version CDDA targets), `r30` (lzhiyong's current build, clang 21, about 15% faster than r28b in a full build) or `r29` (removed upstream; bring your own archive).
 - **Retry on failure** – Retries the build up to 3 times.
 - **APK validation** – Rejects empty or sub-1MB invalid APKs.
 - **Optional notifications** – Sends a notification via Termux:API when the build finishes.
@@ -288,7 +288,7 @@ How It Works
 2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, zip, python, and glslang via pkg (python3 and glslangValidator are required by the shader step; on Debian the validator is packaged as glslang-tools). Downloads and verifies the SDK (lzhiyong/termux-ndk). The NDK has three sources:
 
    - **r28b (default)**: downloads and verifies `dwvwvvwvwb/android-ndk-aarch64` (aarch64-host r28b) and unpacks it into `$ANDROID_HOME/ndk/28.1.13356709`. This is the version CDDA targets, so issues/PRs built with it stay reproducible.
-   - **r30**: downloads and verifies `android-ndk-r30-aarch64.tar.xz` from `lzhiyong/termux-ndk` and unpacks it into `$ANDROID_HOME/ndk/30.0.16248370` (clang 21). Builds faster on some template-heavy translation units. Its host tools are **dynamically linked against bionic** with the interpreter hardcoded to `/system/bin/linker64`, so they run on Android/Termux but not under proot or on a plain aarch64 Linux.
+   - **r30**: downloads and verifies `android-ndk-r30-aarch64.tar.xz` from `lzhiyong/termux-ndk` and unpacks it into `$ANDROID_HOME/ndk/30.0.16248370` (clang 21). Its host tools are **dynamically linked against bionic** with the interpreter hardcoded to `/system/bin/linker64`, so they run on Android/Termux but not under proot or on a plain aarch64 Linux. Measured on one device, a full `assembleRelease` took 50 min with r30, 49 min with the old r29 and 59 min with the self-built r28b (clang 19) — the slowdown came from the clang version, not from the build being self-made.
    - **r29**: upstream deleted the asset when it published r30 on 2026-12-09 and reused the `android-ndk` tag, so the original URL is 404. Existing installs keep working; to install it, supply `android-ndk-r29-aarch64.tar.xz` yourself via `CDDA_NDK_TARBALL=/path/to.tar.xz` or `CDDA_NDK_URL=<mirror>`.
 
    Either way Gradle resolves it through `override_ndkVersion` instead of the deprecated `ndk.dir`. Creates cmake/ninja symlinks in the SDK directory.
@@ -304,6 +304,16 @@ The script fixes the symlinks automatically. If the problem persists, delete $AN
 **`--ndk r29` says "no download URL"**
 
 Upstream deleted the r29 asset. Three options: pass the original `android-ndk-r29-aarch64.tar.xz` with `CDDA_NDK_TARBALL=/path/to.tar.xz`; point `CDDA_NDK_URL` at a mirror (keep `CDDA_NDK_SHA256`; the original checksum is `02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b`); or switch to `--ndk r30` (same clang 21, Android-only) or the default r28b.
+
+**`CXX5304` and "Found corrupted package.xml" with r30**
+
+Harmless. r30's `package.xml` uses the `repo/common/03` schema, which the AGP bundled with CDDA (8.7.3) does not know; AGP falls back to `source.properties`, still resolves 30.0.16248370 correctly, and the build proceeds normally. To silence it, rename the file — nothing else in Termux reads it:
+
+```bash
+mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/package.xml.bak
+```
+
+Do not hand-edit the namespace: the element structure differs, and you would get a hard failure instead of a warning.
 
 **Using your own NDK archive**
 

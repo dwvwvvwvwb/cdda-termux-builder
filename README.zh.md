@@ -11,7 +11,7 @@
 - **一条命令安装** – 在全新 Termux 粘贴一条命令，自动补齐 `git`、克隆仓库、跑完整构建。
 - **源码管理** – 自动克隆 CDDA 并切换到最新标签（或任意指定标签）。
 - **自动配置** – 设置 `buildToolsVersion`、`override_ndkVersion` 和 SDK 版本。
-- **可选 NDK** – `--ndk r28b`（默认，CDDA 对标版本）、`r30`（lzhiyong 当前构建，部分编译单元更快）或 `r29`（上游已删除，需自备压缩包）。
+- **可选 NDK** – `--ndk r28b`（默认，CDDA 对标版本）、`r30`（lzhiyong 当前构建，clang 21，全量构建比 r28b 快约 15%）或 `r29`（上游已删除，需自备压缩包）。
 - **失败重试** – 构建失败自动重试最多 3 次。
 - **APK 验证** – 拒绝空文件或小于 1MB 的无效 APK。
 - **可选通知** – 使用 Termux:API 在构建完成时发送通知。
@@ -283,7 +283,7 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、zip、python、glslang（着色器编译步骤需要 python3 和 glslangValidator；Debian 上该验证器包名为 glslang-tools）。下载并校验 SDK（lzhiyong/termux-ndk）。NDK 有三种来源：
 
    - **r28b（默认）**：下载并校验 `dwvwvvwvwb/android-ndk-aarch64`（aarch64 宿主的 r28b），解包进 `$ANDROID_HOME/ndk/28.1.13356709`。这是 CDDA 对标的版本，提交 issue/PR 时用它能保证可复现。
-   - **r30**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r30-aarch64.tar.xz`（clang 21），解包进 `$ANDROID_HOME/ndk/30.0.16248370`。在部分模板密集的编译单元上构建更快。它的宿主机工具是**动态链接 bionic**，解释器写死 `/system/bin/linker64`，所以只能在 Android/Termux 上跑，proot 或普通 aarch64 Linux 里起不来。
+   - **r30**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r30-aarch64.tar.xz`（clang 21），解包进 `$ANDROID_HOME/ndk/30.0.16248370`。它的宿主机工具是**动态链接 bionic**，解释器写死 `/system/bin/linker64`，所以只能在 Android/Termux 上跑，proot 或普通 aarch64 Linux 里起不来。同一台设备实测：全量 `assembleRelease` 用 r30 耗时 50 分钟，旧 r29 是 49 分钟，自建的 r28b（clang 19）是 59 分钟——慢的原因是 clang 版本，不是“自建”这件事。
    - **r29**：上游在 2026-12-09 发布 r30 时删掉了这个附件，并复用 `android-ndk` 标签，原地址已经 404。已装好的不受影响；要重装必须自备 `android-ndk-r29-aarch64.tar.xz`，用 `CDDA_NDK_TARBALL=/path/to.tar.xz` 或 `CDDA_NDK_URL=<镜像>` 指定。
 
    无论哪种，Gradle 都通过 `override_ndkVersion` 定位它，不再依赖已废弃的 `ndk.dir`。同时自动创建 cmake/ninja 符号链接到 SDK 目录。
@@ -299,6 +299,16 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 **--ndk r29 提示 "no download URL"**
 
 上游把 r29 附件删了。三条路：用 `CDDA_NDK_TARBALL=/path/to.tar.xz` 把原始 `android-ndk-r29-aarch64.tar.xz` 交给脚本；用 `CDDA_NDK_URL` 指向自己的镜像（同时保留 `CDDA_NDK_SHA256`，原始校验和是 `02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b`）；或者改用 `--ndk r30`（同为 clang 21，只能在 Android 上跑）或默认的 r28b。
+
+**r30 下出现 `CXX5304`、"Found corrupted package.xml"**
+
+无害。r30 的 `package.xml` 用了 `repo/common/03` 这版 schema，CDDA 锁的 AGP 8.7.3 不认识；AGP 会回退去读 `source.properties`，照样识别出 30.0.16248370，构建正常继续。想让它闭嘴就改名——Termux 里没有别的程序读这个文件：
+
+```bash
+mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/package.xml.bak
+```
+
+不要手改 namespace：元素结构不同，会从"警告"变成真正的失败。
 
 **使用自己的 NDK 压缩包**
 
