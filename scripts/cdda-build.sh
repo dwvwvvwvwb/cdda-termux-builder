@@ -161,7 +161,6 @@ echo "android.enableAapt2Daemon=false" >> "$gradle_props"
         -Pandroid.aapt2FromMavenOverride="$aapt2_path" \
         -Pabi_arm_32=false \
         -Pabi_arm_64=true \
-        -Pandroid.cppFlags='"-Wno-unknown-warning-option"' \
         -Pversion_header_path="$WORK_DIR/src/version.h" \
         2>&1 | tee "$build_log"
 
