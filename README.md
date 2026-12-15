@@ -316,6 +316,10 @@ mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/p
 
 Do not hand-edit the namespace: the element structure differs, and you would get a hard failure instead of a warning.
 
+**`ld.lld: error: undefined symbol:` after a source update**
+
+A newly added `.cpp` was never picked up by the cached CMake configure, so `build.ninja` does not compile it. After a failed build the script scans the log for this error and repairs in two stages: stage 1 deletes only `CMakeCache.txt`, `*.ninja` and the AGP manifests under `android/app/.cxx` (object files are kept, so usually only the new file is compiled); stage 2 removes `.cxx` entirely. Repaired runs are logged as `build_android_*_autorepairN.log` with `auto-repair` markers in both the file and the terminal, for success and failure alike. Set `AUTO_REPAIR=false` to disable it.
+
 **Using your own NDK archive**
 
 ```bash

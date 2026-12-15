@@ -311,6 +311,10 @@ mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/p
 
 不要手改 namespace：元素结构不同，会从"警告"变成真正的失败。
 
+**源码更新后 `ld.lld: error: undefined symbol:`**
+
+新增的 `.cpp` 没被旧的 CMake 配置写进 `build.ninja`，链接时自然找不到实现。构建脚本会在失败后自动读取日志识别这类错误并分级修复：阶段 1 只删除 `android/app/.cxx` 下的 `CMakeCache.txt`、`*.ninja` 和 AGP 生成清单（保留 `.o` 目标文件，通常只需重编新增文件），阶段 2 才整个删除 `.cxx` 彻底重建。修复后的日志会带上 `_autorepairN` 后缀，文件内和终端输出都有 `auto-repair` 标记，成功与失败都会明确写出；设 `AUTO_REPAIR=false` 可关闭该功能。
+
 **使用自己的 NDK 压缩包**
 
 ```bash

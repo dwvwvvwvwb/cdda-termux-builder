@@ -16,6 +16,18 @@ EXT_HOOK="${EXT_HOOK:-false}"
 APK_ABS_PATH=""
 MAX_RETRY=3
 
+# Auto-repair: a source update that adds a new .cpp is not picked up by the
+# CMake configure cached in android/app/.cxx, so build.ninja never compiles it
+# and the linker reports "ld.lld: error: undefined symbol". When that happens
+# after a failed build we drop the stale CMake state and retry. Stage 1 only
+# removes the CMake cache / ninja manifests (keeps object files, so only the
+# new translation unit is compiled); stage 2 wipes .cxx entirely.
+AUTO_REPAIR="${AUTO_REPAIR:-true}"
+MAX_AUTO_REPAIR=2
+AUTO_REPAIR_STAGE=0
+AUTO_REPAIR_TRIGGERED=false
+LAST_BUILD_LOG=""
+
 DO_CLEAN=false
 YES_MODE=false
 while [ $# -gt 0 ]; do
@@ -38,6 +50,112 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+# Append a machine-greppable marker to a build log so repaired runs can be
+# told apart from ordinary ones afterwards.
+mark_build_log() {
+    [ -n "$LAST_BUILD_LOG" ] && [ -f "$LAST_BUILD_LOG" ] || return 0
+    printf '\n=== [auto-repair] %s ===\n' "$1" >> "$LAST_BUILD_LOG"
+}
+
+# Does this log contain the link failure that a stale CMake cache produces?
+log_has_stale_cmake_error() {
+    local log_file="$1"
+    [ -n "$log_file" ] && [ -f "$log_file" ] || return 1
+    grep -Eq 'ld\.lld: error: undefined symbol:|ld: error: undefined symbol:' "$log_file"
+}
+
+# Sanity check: only treat the link error as a stale cache when some source
+# file is newer than build.ninja. A genuinely missing symbol (upstream API
+# change, removed library) then does not burn a long native rebuild.
+cmake_state_is_stale() {
+    local cxx_dir="$WORK_DIR/android/app/.cxx"
+    local ninja_file newer
+
+    STALE_NEWER_SOURCE=""
+    STALE_NINJA_FILE=""
+    [ -d "$cxx_dir" ] || return 1
+
+    while IFS= read -r ninja_file; do
+        [ -n "$ninja_file" ] || continue
+        [ -f "$ninja_file" ] || continue
+        newer=$(find "$WORK_DIR/src" "$WORK_DIR/CMakeLists.txt" -type f \
+            -newer "$ninja_file" \
+            \( -name '*.cpp' -o -name '*.cc' -o -name '*.c' -o -name 'CMakeLists.txt' \) \
+            -print -quit 2>/dev/null) || newer=""
+        if [ -n "$newer" ]; then
+            STALE_NEWER_SOURCE="$newer"
+            STALE_NINJA_FILE="$ninja_file"
+            return 0
+        fi
+    done < <(find "$cxx_dir" -name build.ninja -type f 2>/dev/null)
+    return 1
+}
+
+auto_repair_cmake() {
+    local stage="$1"
+    local android_dir="$WORK_DIR/android"
+    local cxx_dir
+    local cxx_dirs=()
+
+    while IFS= read -r cxx_dir; do
+        [ -n "$cxx_dir" ] && cxx_dirs+=("$cxx_dir")
+    done < <(find "$android_dir" -maxdepth 4 -type d -name .cxx 2>/dev/null)
+
+    if [ ${#cxx_dirs[@]} -eq 0 ]; then
+        log_warn "Auto-repair: no .cxx directory under %s, nothing to clean" "$android_dir"
+        return 0
+    fi
+
+    local d
+    if [ "$stage" -ge 2 ]; then
+        log_warn "Auto-repair (stage %s/%s): removing %s for a full CMake reconfigure" \
+            "$stage" "$MAX_AUTO_REPAIR" "$WORK_DIR/android/app/.cxx"
+        for d in "${cxx_dirs[@]}"; do
+            rm -rf "$d"
+        done
+    else
+        log_warn "Auto-repair (stage %s/%s): removing CMake cache and ninja manifests in %s (object files kept)" \
+            "$stage" "$MAX_AUTO_REPAIR" "$WORK_DIR/android/app/.cxx"
+        for d in "${cxx_dirs[@]}"; do
+            find "$d" -type f \( -name CMakeCache.txt -o -name '*.ninja' -o -name 'android_gradle_build*.json' \) -delete 2>/dev/null || true
+        done
+    fi
+    return 0
+}
+
+# Called after a failed build. Returns 0 when a repair was performed and the
+# build should be retried immediately, 1 when the failure is something else.
+maybe_auto_repair() {
+    [ "$AUTO_REPAIR" = "true" ] || return 1
+    [ "$AUTO_REPAIR_STAGE" -lt "$MAX_AUTO_REPAIR" ] || return 1
+    [ -n "$LAST_BUILD_LOG" ] && [ -f "$LAST_BUILD_LOG" ] || return 1
+    log_has_stale_cmake_error "$LAST_BUILD_LOG" || return 1
+    STALE_NEWER_SOURCE=""
+    STALE_NINJA_FILE=""
+
+    # The staleness check only makes sense before the first repair; once we
+    # have reconfigured, a repeat of the same error is why stage 2 exists.
+    if [ "$AUTO_REPAIR_STAGE" -eq 0 ] && ! cmake_state_is_stale; then
+        log_warn "Auto-repair skipped: link error looks like a real missing symbol (CMake state is newer than sources)"
+        return 1
+    fi
+
+    AUTO_REPAIR_STAGE=$((AUTO_REPAIR_STAGE + 1))
+    AUTO_REPAIR_TRIGGERED=true
+
+    log_warn "Auto-repair triggered (stage %s/%s): undefined symbol caused by stale CMake cache; rebuilding" \
+        "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
+    if [ -n "$STALE_NEWER_SOURCE" ]; then
+        log_warn "Newer source than build.ninja: %s" "$STALE_NEWER_SOURCE"
+    fi
+    printf '  %s\n' "$(grep -m 3 -E 'undefined symbol:' "$LAST_BUILD_LOG" || true)"
+    mark_build_log "TRIGGERED stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR} log_ref=${LAST_BUILD_LOG}"
+
+    auto_repair_cmake "$AUTO_REPAIR_STAGE"
+    sleep 1
+    return 0
+}
+
 retry_build() {
     local retry=0
     local success=0
@@ -48,23 +166,40 @@ retry_build() {
         if build_android_core; then
             success=1
             break
-        else
-            retry=$((retry + 1))
-            if [ $retry -lt $MAX_RETRY ]; then
-                log_warn "Build failed, retrying %s/%s ..." "$retry" "$MAX_RETRY"
-                sleep 3
-            fi
+        fi
+        if maybe_auto_repair; then
+            # A repair attempt is bounded by MAX_AUTO_REPAIR and does not
+            # consume one of the ordinary retries.
+            continue
+        fi
+        retry=$((retry + 1))
+        if [ $retry -lt $MAX_RETRY ]; then
+            log_warn "Build failed, retrying %s/%s ..." "$retry" "$MAX_RETRY"
+            sleep 3
         fi
     done
     if [ $success -eq 1 ]; then
-        log_info "Build succeeded!"
+        if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
+            mark_build_log "RESULT=success stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
+            log_info "Build succeeded after auto-repair (stage %s/%s): stale CMake cache was regenerated" \
+                "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
+        else
+            log_info "Build succeeded!"
+        fi
         if [ "$EXT_HOOK" = "true" ]; then
             bash "$REPO_ROOT/ext/ext-hook.sh" success "$APK_ABS_PATH" || true
         fi
         return 0
     else
-        log_error "Build failed after %s retries" "$MAX_RETRY"
-        send_notification "CDDA Build Failed" "Check logs" ""
+        if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
+            mark_build_log "RESULT=failure stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
+            log_error "Build failed even after auto-repair (stage %s/%s)" \
+                "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
+            send_notification "CDDA Build Failed (auto-repair attempted)" "Check logs" ""
+        else
+            log_error "Build failed after %s retries" "$MAX_RETRY"
+            send_notification "CDDA Build Failed" "Check logs" ""
+        fi
         if [ "$EXT_HOOK" = "true" ]; then
             bash "$REPO_ROOT/ext/ext-hook.sh" failure || true
         fi
@@ -111,6 +246,7 @@ generate_lang_stats() {
 }
 
 build_android_core() {
+    LAST_BUILD_LOG=""
     [ -x "$WORK_DIR/android/gradlew" ] || chmod +x "$WORK_DIR/android/gradlew"
 
     if [ "$DO_CLEAN_ONLY" = true ]; then
@@ -170,7 +306,12 @@ echo "android.enableAapt2Daemon=false" >> "$gradle_props"
     fi
 
     clean_old_logs
-    local build_log="${BUILD_LOGS_DIR}/build_android_$(date +%Y%m%d_%H%M%S).log"
+    local log_tag=""
+    if [ "$AUTO_REPAIR_STAGE" -gt 0 ]; then
+        log_tag="_autorepair${AUTO_REPAIR_STAGE}"
+    fi
+    local build_log="${BUILD_LOGS_DIR}/build_android_$(date +%Y%m%d_%H%M%S)${log_tag}.log"
+    LAST_BUILD_LOG="$build_log"
     log_info "Building %s variant, log: %s" "$BUILD_VARIANT" "$build_log"
 
     ./gradlew "assemble${BUILD_VARIANT^}" \
@@ -206,7 +347,11 @@ echo "android.enableAapt2Daemon=false" >> "$gradle_props"
 
     APK_ABS_PATH=$(realpath "$apk_file")
     log_info "Build successful! APK location: %s" "$APK_ABS_PATH"
-    send_notification "CDDA Build Complete" "APK generated" "$APK_ABS_PATH"
+    if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
+        send_notification "CDDA Build Complete (auto-repaired)" "APK generated after CMake auto-repair" "$APK_ABS_PATH"
+    else
+        send_notification "CDDA Build Complete" "APK generated" "$APK_ABS_PATH"
+    fi
     return 0
 }
 

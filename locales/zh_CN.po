@@ -762,3 +762,36 @@ msgstr "语言 '%s' 不可用。"
 msgid "Run '%s lang' to list available languages."
 msgstr "运行 '%s lang' 查看可用语言。"
 
+
+msgid "Auto-repair: no .cxx directory under %s, nothing to clean"
+msgstr "自动修复：%s 下没有 .cxx 目录，无需清理"
+
+msgid "Auto-repair (stage %s/%s): removing CMake cache and ninja manifests in %s (object files kept)"
+msgstr "自动修复（阶段 %s/%s）：清理 %s 下的 CMake 缓存和 ninja 清单（保留目标文件）"
+
+msgid "Auto-repair (stage %s/%s): removing %s for a full CMake reconfigure"
+msgstr "自动修复（阶段 %s/%s）：删除 %s 以完整重新执行 CMake 配置"
+
+msgid "Auto-repair skipped: link error looks like a real missing symbol (CMake state is newer than sources)"
+msgstr "跳过自动修复：该链接错误更像是真的缺少符号（CMake 状态比源码更新）"
+
+msgid "Auto-repair triggered (stage %s/%s): undefined symbol caused by stale CMake cache; rebuilding"
+msgstr "触发自动修复（阶段 %s/%s）：符号未定义由过期的 CMake 缓存导致，重新构建"
+
+msgid "Newer source than build.ninja: %s"
+msgstr "比 build.ninja 更新的源文件：%s"
+
+msgid "Build succeeded after auto-repair (stage %s/%s): stale CMake cache was regenerated"
+msgstr "自动修复后构建成功（阶段 %s/%s）：已重新生成过期的 CMake 缓存"
+
+msgid "Build failed even after auto-repair (stage %s/%s)"
+msgstr "自动修复后构建仍然失败（阶段 %s/%s）"
+
+msgid "CDDA Build Failed (auto-repair attempted)"
+msgstr "CDDA 构建失败（已尝试自动修复）"
+
+msgid "CDDA Build Complete (auto-repaired)"
+msgstr "CDDA 构建完成（已自动修复）"
+
+msgid "APK generated after CMake auto-repair"
+msgstr "CMake 自动修复后已生成 APK"
