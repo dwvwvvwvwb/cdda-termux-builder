@@ -79,6 +79,7 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   WORK_DIR        源码目录（默认 ~/Cataclysm-DDA）
   BUILD_VARIANT   构建变体 release/debug（默认 release）
   NOTIFY          是否发送通知 true/false（默认 true）
+  EXT_HOOK        构建结束后调用 ext/ext-hook.sh（MacroDroid 信号上报）true/false（默认 false）
   CDDA_NDK        NDK 选择，等同 --ndk（默认 r28b）
   CDDA_NDK_TARBALL  本地 NDK 压缩包，不下载
   CDDA_NDK_URL    NDK 压缩包的镜像地址

@@ -44,6 +44,47 @@ else
     cd "$INSTALL_DIR"
 fi
 
+CONF_DIR="$HOME/.config/cdda-termux-builder"
+
+ask_yes_no() {
+    # $1 = prompt, $2 = default (y|n). Non-interactive input keeps the default.
+    local prompt="$1" default="${2:-n}" answer=""
+    if [ ! -t 0 ]; then
+        [ "$default" = "y" ] && return 0 || return 1
+    fi
+    if [ "$default" = "y" ]; then
+        printf '%s [Y/n] ' "$prompt"
+    else
+        printf '%s [y/N] ' "$prompt"
+    fi
+    read -r answer || answer=""
+    answer="${answer:-$default}"
+    case "$answer" in
+        y|Y|yes|YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if [ $# -eq 0 ] && [ -t 0 ]; then
+    echo
+    if ask_yes_no "Enable build result signal file (ext/ext-hook.sh -> ~/storage/downloads/cdda_build_result.txt)?" n; then
+        mkdir -p "$CONF_DIR"
+        printf 'true\n' > "$CONF_DIR/ext_hook"
+        echo "[install] EXT_HOOK enabled (saved to $CONF_DIR/ext_hook)"
+        if [ ! -d "$HOME/storage/downloads" ]; then
+            echo "[install] Note: ~/storage/downloads is missing; run 'termux-setup-storage' before building"
+        fi
+    else
+        mkdir -p "$CONF_DIR"
+        printf 'false\n' > "$CONF_DIR/ext_hook"
+    fi
+
+    if ask_yes_no "Set up SSH keychain + pass (GitHub token storage) now?" n; then
+        bash "$INSTALL_DIR/ext/setup-keychain-pass.sh" || echo "[install] keychain/pass setup failed or was cancelled; continuing"
+    fi
+    echo
+fi
+
 if [ $# -eq 0 ]; then
     exec ./scripts/cdda.sh all --yes latest
 else

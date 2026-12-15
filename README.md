@@ -79,6 +79,7 @@ Environment variables:
   WORK_DIR        Source directory (default: ~/Cataclysm-DDA)
   BUILD_VARIANT   Build variant: release/debug (default: release)
   NOTIFY          Send notifications: true/false (default: true)
+  EXT_HOOK        Run ext/ext-hook.sh after build (MacroDroid signal): true/false (default: false)
   CDDA_NDK        NDK choice, same as --ndk (default: r28b)
   CDDA_NDK_TARBALL  Local NDK archive to use instead of downloading
   CDDA_NDK_URL    Mirror URL for the NDK archive

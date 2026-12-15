@@ -2,11 +2,18 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 source "$SCRIPT_DIR/cdda-common.sh"
 
 WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-DDA}"
 BUILD_VARIANT="${BUILD_VARIANT:-release}"
 NOTIFY="${NOTIFY:-true}"
+# EXT_HOOK can be set via env, or persisted by install.sh in the config file.
+if [ -z "${EXT_HOOK:-}" ] && [ -f "$HOME/.config/cdda-termux-builder/ext_hook" ]; then
+    EXT_HOOK="$(cat "$HOME/.config/cdda-termux-builder/ext_hook")"
+fi
+EXT_HOOK="${EXT_HOOK:-false}"
+APK_ABS_PATH=""
 MAX_RETRY=3
 
 DO_CLEAN=false
@@ -34,6 +41,9 @@ done
 retry_build() {
     local retry=0
     local success=0
+    if [ "$EXT_HOOK" = "true" ]; then
+        bash "$REPO_ROOT/ext/ext-hook.sh" start || true
+    fi
     while [ $retry -lt $MAX_RETRY ]; do
         if build_android_core; then
             success=1
@@ -48,10 +58,16 @@ retry_build() {
     done
     if [ $success -eq 1 ]; then
         log_info "Build succeeded!"
+        if [ "$EXT_HOOK" = "true" ]; then
+            bash "$REPO_ROOT/ext/ext-hook.sh" success "$APK_ABS_PATH" || true
+        fi
         return 0
     else
         log_error "Build failed after %s retries" "$MAX_RETRY"
         send_notification "CDDA Build Failed" "Check logs" ""
+        if [ "$EXT_HOOK" = "true" ]; then
+            bash "$REPO_ROOT/ext/ext-hook.sh" failure || true
+        fi
         return 1
     fi
 }
@@ -188,9 +204,9 @@ echo "android.enableAapt2Daemon=false" >> "$gradle_props"
         return 1
     fi
 
-    local apk_abs_path=$(realpath "$apk_file")
-    log_info "Build successful! APK location: %s" "$apk_abs_path"
-    send_notification "CDDA Build Complete" "APK generated" "$apk_abs_path"
+    APK_ABS_PATH=$(realpath "$apk_file")
+    log_info "Build successful! APK location: %s" "$APK_ABS_PATH"
+    send_notification "CDDA Build Complete" "APK generated" "$APK_ABS_PATH"
     return 0
 }
 
