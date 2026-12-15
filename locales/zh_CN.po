@@ -6,15 +6,132 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-# --- cdda-build.sh ---
-msgid "Regenerated src/lang_stats.inc:%s"
-msgstr "已重新生成 src/lang_stats.inc:%s"
+msgid "ext-hook: %s is unavailable; run 'termux-setup-storage' first"
+msgstr "ext-hook: %s 不可用，请先运行 'termux-setup-storage'"
 
-msgid "msgattrib not found, leaving %s as is"
-msgstr "未找到 msgattrib，保持 %s 不变"
+msgid "ext-hook: success requires an existing APK path, got: '%s'"
+msgstr "ext-hook: success 需要提供存在的 APK 路径，实际为: '%s'"
 
-msgid "no lang/po/*.po found, leaving %s as is"
-msgstr "没有找到 lang/po/*.po，保持 %s 不变"
+msgid "ext-hook: failed to copy %s to %s"
+msgstr "ext-hook: 复制 %s 到 %s 失败"
+
+msgid "usage: %s {start|success <apk_path>|failure}"
+msgstr "用法: %s {start|success <apk_path>|failure}"
+
+msgid "Store GitHub PAT now? Enter GitHub username, or press Enter to skip: "
+msgstr "现在存入 GitHub PAT 吗？输入 GitHub 用户名后回车，直接回车跳过: "
+
+msgid "Paste Personal Access Token (input hidden): "
+msgstr "粘贴 Personal Access Token（输入不可见）: "
+
+msgid "Now unlock once (only this time):\\n  source ~/.bashrc\\n  # prompts for SSH key passphrase, then GPG key passphrase\\n\\nVerify:\\n  ssh-add -L                 # public key listed => SSH agent works\\n  pass show Git/github.com   # token shown => pass + GPG works (first time asks GPG passphrase)\\n\\nNew terminals reuse it automatically; after reboot unlock once again.\\nUseful commands:\\n  keychain --clear           # drop keys from the agent (asks again next time)\\n  keychain -k mine           # stop the agent started by keychain\\n  gpgconf --kill gpg-agent   # lock the GPG key now"
+msgstr ""
+"现在做一次解锁（只需这一次）：\n"
+"  source ~/.bashrc\n"
+"  # 会依次提示 SSH 密钥 passphrase 和 GPG 密钥 passphrase\n"
+"\n"
+"验证：\n"
+"  ssh-add -L                 # 看到公钥即 SSH 代理生效\n"
+"  pass show Git/github.com   # 看到令牌即 pass + GPG 生效（首次需输 GPG 口令）\n"
+"\n"
+"之后每开新终端都自动复用，不再询问口令；重启后重新输一次即可。\n"
+"常用命令：\n"
+"  keychain --clear           # 清空代理中的密钥（下次重新输口令）\n"
+"  keychain -k mine           # 停止 keychain 启动的 agent\n"
+"  gpgconf --kill gpg-agent   # 立即锁定 GPG 密钥"
+
+msgid "Environment: %s | HOME=%s | SHELL=%s"
+msgstr "环境: %s | HOME=%s | SHELL=%s"
+
+msgid "Step 1/6: Install dependencies"
+msgstr "步骤 1/6：安装依赖"
+
+msgid "Unknown package manager; install manually: keychain pass gnupg openssh git make"
+msgstr "未知包管理器，请手动安装: keychain pass gnupg openssh git make"
+
+msgid "Missing command: %s; install it and retry"
+msgstr "缺少命令: %s，请手动安装后重试"
+
+msgid "Step 2/6: Prepare SSH keys"
+msgstr "步骤 2/6：准备 SSH 密钥"
+
+msgid "No SSH key found; generating ed25519 (set a passphrase!)"
+msgstr "未发现 SSH 密钥，现在生成 ed25519（务必设置 passphrase）"
+
+msgid "SSH key already exists; skipping generation"
+msgstr "已存在 SSH 密钥，跳过生成"
+
+msgid "No usable private key under ~/.ssh"
+msgstr "~/.ssh 下没有可用私钥"
+
+msgid "SSH keys managed by keychain: %s"
+msgstr "纳入 keychain 的 SSH 密钥: %s"
+
+msgid "Step 3/6: Prepare GPG key and gpg-agent cache"
+msgstr "步骤 3/6：准备 GPG 密钥与 gpg-agent 缓存"
+
+msgid "No GPG key found; starting interactive creation (used by pass; remember the passphrase)"
+msgstr "未发现 GPG 密钥，启动交互式创建（用于 pass 加密，请记住 passphrase）"
+
+msgid "Still no GPG key id"
+msgstr "仍未获取到 GPG key id"
+
+msgid "Using GPG key id: %s"
+msgstr "使用 GPG key id: %s"
+
+msgid "Step 4/6: Configure pass and Git credential helper"
+msgstr "步骤 4/6：配置 pass 与 Git 凭证助手"
+
+msgid "pass already initialized; keeping existing password store"
+msgstr "pass 已初始化，保留现有密码库"
+
+msgid "Enabled pass git repository"
+msgstr "已启用 pass git 版本库"
+
+msgid "pass git init failed (ignorable)"
+msgstr "pass git init 失败（可忽略）"
+
+msgid "Git credential helper points to ~/.local/bin/git-credential-pass"
+msgstr "Git 凭证助手已指向 ~/.local/bin/git-credential-pass"
+
+msgid "GitHub credentials encrypted into pass: Git/github.com"
+msgstr "GitHub 凭证已加密存入 pass: Git/github.com"
+
+msgid "Skipped PAT entry. Later use: printf 'username=<user>\\\\npassword=<token>\\\\n' | pass insert --multiline Git/github.com"
+msgstr "跳过 PAT 录入。之后可用：printf 'username=<用户>\\\\npassword=<令牌>\\\\n' | pass insert --multiline Git/github.com"
+
+msgid "Step 5/6: Write ~/.bashrc (idempotent)"
+msgstr "步骤 5/6：写入 ~/.bashrc（幂等）"
+
+msgid "Current keychain lacks --agents; using default behavior (manages ssh/gpg)"
+msgstr "当前 keychain 不支持 --agents，使用默认行为（同时管理 ssh/gpg）"
+
+msgid "Wrote %s"
+msgstr "已写入 %s"
+
+msgid "Added ~/.bashrc loading to ~/.profile"
+msgstr "已在 ~/.profile 中加载 ~/.bashrc"
+
+msgid "Step 6/6: Verify"
+msgstr "步骤 6/6：验证"
+
+msgid "Keys in ssh-agent:"
+msgstr "ssh-agent 中的密钥："
+
+msgid "ssh-agent has no keys (unlock on first run below)"
+msgstr "ssh-agent 暂无密钥（首次运行需在下方解锁）"
+
+msgid "pass password store:"
+msgstr "pass 密码库："
+
+msgid "pass store is empty"
+msgstr "pass 密码库为空"
+
+msgid "Git credential helper: %s"
+msgstr "Git 凭证助手：%s"
+
+msgid "Done"
+msgstr "完成"
 
 msgid "Build failed, retrying %s/%s ..."
 msgstr "构建失败，重试 %s/%s ..."
@@ -25,6 +142,16 @@ msgstr "构建成功！"
 #. %s = MAX_RETRY
 msgid "Build failed after %s retries"
 msgstr "重试 %s 次后仍然失败"
+
+msgid "msgattrib not found, leaving %s as is"
+msgstr "未找到 msgattrib，保持 %s 不变"
+
+msgid "no lang/po/*.po found, leaving %s as is"
+msgstr "没有找到 lang/po/*.po，保持 %s 不变"
+
+# --- cdda-build.sh ---
+msgid "Regenerated src/lang_stats.inc:%s"
+msgstr "已重新生成 src/lang_stats.inc:%s"
 
 msgid "Performing clean only..."
 msgstr "仅执行清理..."
@@ -95,6 +222,11 @@ msgstr "是否继续？"
 
 msgid "Loaded GITHUB_TOKEN from pass entry '%s'"
 msgstr "已从 pass 条目 '%s' 加载 GITHUB_TOKEN"
+
+# --- NDK selection ---
+#. %s = user-supplied NDK choice
+msgid "Unknown NDK choice: %s (valid: r28b, r29, r30)"
+msgstr "未知的 NDK 选择: %s（可用: r28b, r29, r30）"
 
 # --- cdda-common.sh ---
 msgid "Command failed, retrying %s/%s ..."
@@ -291,6 +423,10 @@ msgstr "未在 %s 找到 NDK"
 msgid "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
 msgstr "请先运行 './cdda.sh setup'，否则 Gradle 会尝试自行下载"
 
+#. %s = choice (r28b/r29/r30), %s = version string
+msgid "Using NDK %s (%s)"
+msgstr "使用 NDK %s（%s）"
+
 msgid "Project configuration complete!"
 msgstr "项目配置完成！"
 
@@ -443,37 +579,6 @@ msgstr "安装必要软件包失败"
 msgid "Checking NDK and SDK..."
 msgstr "检查 NDK 和 SDK..."
 
-msgid "NDK already exists %s"
-msgstr "NDK 已存在：%s"
-
-#. %s = NDK choice (r28b/r29)
-msgid "Downloading NDK %s..."
-msgstr "下载 NDK %s..."
-
-msgid "NDK download or checksum failed"
-msgstr "NDK 下载或校验失败"
-
-msgid "Extracting NDK..."
-msgstr "解压 NDK..."
-
-#. %s = prebuilt directory path
-msgid "No toolchain host dir under %s"
-msgstr "在 %s 下没有找到工具链宿主目录"
-
-#. %s = actual directory name, %s = expected directory name
-msgid "Archive top dir is %s, not %s"
-msgstr "压缩包顶层目录为 %s，而非 %s"
-
-#. %s = parent directory path
-msgid "NDK extraction failed: no NDK found under %s"
-msgstr "NDK 解压失败：%s 下没有找到 NDK"
-
-msgid "NDK Pkg.Revision is %s but expected %s"
-msgstr "NDK 的 Pkg.Revision 为 %s，但期望 %s"
-
-msgid "Gradle's override_ndkVersion will not find it; update NDK_VERSION"
-msgstr "Gradle 的 override_ndkVersion 将找不到它；请更新 NDK_VERSION"
-
 msgid "SDK already exists %s"
 msgstr "SDK 已存在：%s"
 
@@ -488,6 +593,63 @@ msgstr "解压 SDK..."
 
 msgid "SDK extraction failed: build-tools directory not found"
 msgstr "SDK 解压后未找到 build-tools 目录，可能解压失败"
+
+msgid "NDK already exists %s"
+msgstr "NDK 已存在：%s"
+
+#. %s = path
+msgid "NDK archive not found: %s"
+msgstr "找不到 NDK 压缩包: %s"
+
+#. %s = local archive path
+msgid "Using local NDK archive %s"
+msgstr "使用本地 NDK 压缩包 %s"
+
+#. %s = archive path
+msgid "NDK checksum mismatch: %s"
+msgstr "NDK 校验和不匹配: %s"
+
+msgid "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
+msgstr "未设置 CDDA_NDK_SHA256，跳过本地压缩包的校验"
+
+#. %s = choice (r28b/r29/r30)
+msgid "NDK %s has no download URL; upstream no longer publishes it"
+msgstr "NDK %s 没有下载地址，上游已不再提供"
+
+msgid "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
+msgstr "可以用 CDDA_NDK_TARBALL=/path/to.tar.xz 指定本地压缩包，"
+
+#. %s = expected install path
+msgid "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s"
+msgstr "或用 CDDA_NDK_URL 指向镜像，也可以把解包好的 NDK 直接放到 %s"
+
+#. %s = NDK choice (r28b/r29)
+msgid "Downloading NDK %s..."
+msgstr "下载 NDK %s..."
+
+msgid "NDK download or checksum failed"
+msgstr "NDK 下载或校验失败"
+
+msgid "Extracting NDK..."
+msgstr "解压 NDK..."
+
+#. %s = actual directory name, %s = expected directory name
+msgid "Archive top dir is %s, not %s"
+msgstr "压缩包顶层目录为 %s，而非 %s"
+
+#. %s = parent directory path
+msgid "NDK extraction failed: no NDK found under %s"
+msgstr "NDK 解压失败：%s 下没有找到 NDK"
+
+#. %s = prebuilt directory path
+msgid "No toolchain host dir under %s"
+msgstr "在 %s 下没有找到工具链宿主目录"
+
+msgid "NDK Pkg.Revision is %s but expected %s"
+msgstr "NDK 的 Pkg.Revision 为 %s，但期望 %s"
+
+msgid "Gradle's override_ndkVersion will not find it; update NDK_VERSION"
+msgstr "Gradle 的 override_ndkVersion 将找不到它；请更新 NDK_VERSION"
 
 msgid "Environment setup complete!"
 msgstr "环境准备完成！"
@@ -574,6 +736,9 @@ msgstr ""
 "  ./cdda.sh clean\n"
 "  ./cdda.sh lang zh_CN"
 
+msgid "Missing value for --ndk (expected: r28b, r29, r30)"
+msgstr "--ndk 缺少参数值（应为 r28b、r29 或 r30）"
+
 # --- cdda.sh lang subcommand ---
 #. %s = current language tag
 msgid "Current: %s"
@@ -597,40 +762,3 @@ msgstr "语言 '%s' 不可用。"
 msgid "Run '%s lang' to list available languages."
 msgstr "运行 '%s lang' 查看可用语言。"
 
-# --- NDK selection ---
-#. %s = user-supplied NDK choice
-msgid "Unknown NDK choice: %s (valid: r28b, r29, r30)"
-msgstr "未知的 NDK 选择: %s（可用: r28b, r29, r30）"
-
-msgid "Missing value for --ndk (expected: r28b, r29, r30)"
-msgstr "--ndk 缺少参数值（应为 r28b、r29 或 r30）"
-
-#. %s = local archive path
-msgid "Using local NDK archive %s"
-msgstr "使用本地 NDK 压缩包 %s"
-
-#. %s = path
-msgid "NDK archive not found: %s"
-msgstr "找不到 NDK 压缩包: %s"
-
-#. %s = archive path
-msgid "NDK checksum mismatch: %s"
-msgstr "NDK 校验和不匹配: %s"
-
-msgid "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
-msgstr "未设置 CDDA_NDK_SHA256，跳过本地压缩包的校验"
-
-#. %s = choice (r28b/r29/r30)
-msgid "NDK %s has no download URL; upstream no longer publishes it"
-msgstr "NDK %s 没有下载地址，上游已不再提供"
-
-msgid "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
-msgstr "可以用 CDDA_NDK_TARBALL=/path/to.tar.xz 指定本地压缩包，"
-
-#. %s = expected install path
-msgid "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s"
-msgstr "或用 CDDA_NDK_URL 指向镜像，也可以把解包好的 NDK 直接放到 %s"
-
-#. %s = choice (r28b/r29/r30), %s = version string
-msgid "Using NDK %s (%s)"
-msgstr "使用 NDK %s（%s）"

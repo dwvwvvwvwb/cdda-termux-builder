@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
+EXT = SRC.parent / "ext"
 PO  = SRC.parent / "locales"
 
 
@@ -57,7 +58,7 @@ def msgids_in(path):
 
     # log_* "literal" (log_* now auto-translates and formats)
     out += re.findall(
-        r'\blog_(?:info|warn|error|step)\s+"([^"$][^"]*)"', t
+        r'\b(?:log_info|log_warn|log_error|log_step|log|info|warn|die)\s+"([^"$][^"]*)"', t
     )
 
     # send_notification "title" ["content"]
@@ -74,7 +75,7 @@ def msgids_in(path):
 
 def all_msgids():
     seen, out = set(), []
-    for p in sorted(SRC.glob("*.sh")):
+    for p in sorted(list(SRC.glob("*.sh")) + list(EXT.glob("*.sh"))):
         for m in msgids_in(p):
             if m not in seen:
                 seen.add(m)
@@ -85,8 +86,9 @@ def all_msgids():
 # ================= .po read / write =================
 
 def unescape(s):
-    return (s.replace('\\n', '\n').replace('\\t', '\t')
-             .replace('\\"', '"').replace('\\\\', '\\'))
+    return re.sub(r'\\(.)', lambda m: {
+        'n': '\n', 't': '\t', '"': '"', '\\': '\\'
+    }.get(m.group(1), m.group(1)), s)
 
 
 def esc(s):
