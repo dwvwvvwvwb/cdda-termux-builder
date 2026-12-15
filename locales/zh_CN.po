@@ -795,3 +795,15 @@ msgstr "CDDA 构建完成（已自动修复）"
 
 msgid "APK generated after CMake auto-repair"
 msgstr "CMake 自动修复后已生成 APK"
+
+msgid "Build interrupted by user (Ctrl+C); not retrying"
+msgstr "用户中断了构建（Ctrl+C），不再重试"
+
+msgid "Build failed: interrupted by user"
+msgstr "构建失败：被用户中断"
+
+msgid "CDDA Build Failed (interrupted)"
+msgstr "CDDA 构建失败（已中断）"
+
+msgid "Build cancelled by user"
+msgstr "构建已被用户取消"

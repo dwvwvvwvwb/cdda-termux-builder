@@ -27,6 +27,7 @@ MAX_AUTO_REPAIR=2
 AUTO_REPAIR_STAGE=0
 AUTO_REPAIR_TRIGGERED=false
 LAST_BUILD_LOG=""
+INTERRUPTED=false
 
 DO_CLEAN=false
 YES_MODE=false
@@ -50,11 +51,24 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-# Append a machine-greppable marker to a build log so repaired runs can be
-# told apart from ordinary ones afterwards.
+# Ctrl+C: remember it and stop retrying. A foreground pipeline (gradle | tee)
+# receives SIGINT from the terminal as well; bash runs this trap after it
+# unwinds. A second SIGINT exits right away. An interrupted run still counts
+# as a failure (failure notification + ext-hook), but exits with 130 so it can
+# be told apart from a build error (exit 1).
+on_interrupt() {
+    if [ "$INTERRUPTED" = true ]; then
+        exit 130
+    fi
+    INTERRUPTED=true
+}
+trap on_interrupt INT
+
+# Append a machine-greppable marker to a build log so repaired / interrupted
+# runs can be told apart from ordinary ones afterwards.
 mark_build_log() {
     [ -n "$LAST_BUILD_LOG" ] && [ -f "$LAST_BUILD_LOG" ] || return 0
-    printf '\n=== [auto-repair] %s ===\n' "$1" >> "$LAST_BUILD_LOG"
+    printf '\n=== [%s] %s ===\n' "$1" "$2" >> "$LAST_BUILD_LOG"
 }
 
 # Does this log contain the link failure that a stale CMake cache produces?
@@ -149,22 +163,32 @@ maybe_auto_repair() {
         log_warn "Newer source than build.ninja: %s" "$STALE_NEWER_SOURCE"
     fi
     printf '  %s\n' "$(grep -m 3 -E 'undefined symbol:' "$LAST_BUILD_LOG" || true)"
-    mark_build_log "TRIGGERED stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR} log_ref=${LAST_BUILD_LOG}"
+    mark_build_log "auto-repair" "TRIGGERED stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR} log_ref=${LAST_BUILD_LOG}"
 
     auto_repair_cmake "$AUTO_REPAIR_STAGE"
-    sleep 1
+    sleep 1 || true
     return 0
 }
 
 retry_build() {
     local retry=0
     local success=0
+    local rc=0
     if [ "$EXT_HOOK" = "true" ]; then
         bash "$REPO_ROOT/ext/ext-hook.sh" start || true
     fi
     while [ $retry -lt $MAX_RETRY ]; do
-        if build_android_core; then
+        if [ "$INTERRUPTED" = true ]; then
+            break
+        fi
+        rc=0
+        build_android_core || rc=$?
+        if [ $rc -eq 0 ]; then
             success=1
+            break
+        fi
+        if [ "$INTERRUPTED" = true ] || [ $rc -eq 130 ]; then
+            INTERRUPTED=true
             break
         fi
         if maybe_auto_repair; then
@@ -175,12 +199,15 @@ retry_build() {
         retry=$((retry + 1))
         if [ $retry -lt $MAX_RETRY ]; then
             log_warn "Build failed, retrying %s/%s ..." "$retry" "$MAX_RETRY"
-            sleep 3
+            sleep 3 || true
+            if [ "$INTERRUPTED" = true ]; then
+                break
+            fi
         fi
     done
     if [ $success -eq 1 ]; then
         if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
-            mark_build_log "RESULT=success stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
+            mark_build_log "auto-repair" "RESULT=success stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
             log_info "Build succeeded after auto-repair (stage %s/%s): stale CMake cache was regenerated" \
                 "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
         else
@@ -191,7 +218,18 @@ retry_build() {
         fi
         return 0
     else
+        if [ "$INTERRUPTED" = true ]; then
+            mark_build_log "interrupted" "RESULT=interrupted auto_repair_stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
+            log_warn "Build interrupted by user (Ctrl+C); not retrying"
+            log_error "Build failed: interrupted by user"
+            send_notification "CDDA Build Failed (interrupted)" "Build cancelled by user" ""
+            if [ "$EXT_HOOK" = "true" ]; then
+                bash "$REPO_ROOT/ext/ext-hook.sh" failure || true
+            fi
+            return 130
+        fi
         if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
+            mark_build_log "auto-repair" "RESULT=failure stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
             mark_build_log "RESULT=failure stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
             log_error "Build failed even after auto-repair (stage %s/%s)" \
                 "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
@@ -247,6 +285,7 @@ generate_lang_stats() {
 
 build_android_core() {
     LAST_BUILD_LOG=""
+    [ "$INTERRUPTED" = true ] && return 130
     [ -x "$WORK_DIR/android/gradlew" ] || chmod +x "$WORK_DIR/android/gradlew"
 
     if [ "$DO_CLEAN_ONLY" = true ]; then
@@ -260,6 +299,7 @@ build_android_core() {
     fi
 
     generate_lang_stats "$WORK_DIR"
+    [ "$INTERRUPTED" = true ] && return 130
 
     # The self-built r28b keeps its toolchain under prebuilt/linux-x86_64 (with
     # linux-aarch64 symlinked to it), while lzhiyong's r29 only ships
@@ -322,6 +362,9 @@ echo "android.enableAapt2Daemon=false" >> "$gradle_props"
         2>&1 | tee "$build_log"
 
     local gradle_exit=${PIPESTATUS[0]}
+    if [ "$INTERRUPTED" = true ]; then
+        return 130
+    fi
     if [ $gradle_exit -ne 0 ]; then
         log_error "Build failed, see log: %s" "$build_log"
         return 1
