@@ -230,7 +230,6 @@ retry_build() {
         fi
         if [ "$AUTO_REPAIR_TRIGGERED" = true ]; then
             mark_build_log "auto-repair" "RESULT=failure stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
-            mark_build_log "RESULT=failure stage=${AUTO_REPAIR_STAGE}/${MAX_AUTO_REPAIR}"
             log_error "Build failed even after auto-repair (stage %s/%s)" \
                 "$AUTO_REPAIR_STAGE" "$MAX_AUTO_REPAIR"
             send_notification "CDDA Build Failed (auto-repair attempted)" "Check logs" ""
@@ -312,8 +311,8 @@ build_android_core() {
 
     if [ -z "$JAVA_HOME" ]; then
         if command -v java >/dev/null 2>&1; then
-            java_path=$(readlink -f $(which java))
-            JAVA_HOME=$(dirname $(dirname "$java_path"))
+            java_path=$(readlink -f "$(command -v java)")
+            JAVA_HOME=$(dirname "$(dirname "$java_path")")
             export JAVA_HOME
             log_info "Auto-set JAVA_HOME=%s" "$JAVA_HOME"
         else
@@ -324,11 +323,14 @@ build_android_core() {
 
     cd "$WORK_DIR/android" || return 1
 
-    # Disable the aapt2 daemon to avoid crashes caused by leftover sockets
+    # Disable the aapt2 daemon to avoid crashes caused by leftover sockets.
+    # This modification to gradle.properties is intentionally NOT restored on
+    # exit — CDDA builds in Termux always need it, and the file is under the
+    # ignored Cataclysm-DDA/ checkout, so it does not dirty the builder repo.
     local gradle_props="gradle.properties"
-touch "$gradle_props"
-sed -i '/^android.enableAapt2Daemon=/d' "$gradle_props"
-echo "android.enableAapt2Daemon=false" >> "$gradle_props"
+    touch "$gradle_props"
+    sed -i '/^android.enableAapt2Daemon=/d' "$gradle_props"
+    echo "android.enableAapt2Daemon=false" >> "$gradle_props"
 
     local gradle_file="app/build.gradle"
     local gradle_bak="app/build.gradle.bak"

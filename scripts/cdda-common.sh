@@ -349,8 +349,7 @@ verify_checksum_and_retry() {
         fi
 
         log_info "Verifying SHA256..."
-        echo "$expected_sha256  $file" | sha256sum -c -
-        if [ $? -eq 0 ]; then
+        if echo "$expected_sha256  $file" | sha256sum -c - 2>/dev/null; then
             return 0
         else
             log_warn "SHA256 mismatch, deleting corrupted file..."
