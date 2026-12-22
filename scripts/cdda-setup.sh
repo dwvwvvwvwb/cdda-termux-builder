@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/cdda-common.sh"
 
 # NDK_SHA256 / NDK_URL / NDK_VERSION / ANDROID_NDK_HOME come from
-# set_ndk() in cdda-common.sh (choice: --ndk r28b|r29, default r28b).
+# set_ndk() in cdda-common.sh (choice: --ndk r28b|r29|r30, default r28b).
 SDK_SHA256="8a23d2a10897ad74e34e10d7d2647ed450fad194d622b8b46e1ebd44557171ad"
 
 YES_MODE=false
@@ -70,11 +70,12 @@ fi
 # $ANDROID_HOME/ndk/<version>. local.properties omits ndk.dir; Gradle finds
 # the NDK through override_ndkVersion.
 #
-# lzhiyong's SDK package does NOT bundle an NDK — the r29 build has to be
-# downloaded separately, same as our self-built r28b. The only differences are
-# the archive name and the toolchain host directory (r28b keeps its binaries in
-# prebuilt/linux-x86_64 with linux-aarch64 symlinked, r29 only ships
-# prebuilt/linux-aarch64).
+# lzhiyong's SDK package does NOT bundle an NDK — r28b, r29, and r30 all have
+# to be downloaded separately. The differences between them:
+#   - r28b (self-built): binaries under prebuilt/linux-x86_64, with
+#     linux-aarch64 symlinked to it.
+#   - r30 (lzhiyong): binaries under prebuilt/linux-x86_64 (clang 21).
+#   - r29 (lzhiyong, deleted upstream): only ships prebuilt/linux-aarch64.
 NDK_FILE="ndk.tar.xz"
 # True only when NDK_FILE is the downloaded temp copy, which we delete after
 # unpacking. A caller-supplied archive is read in place and never removed.

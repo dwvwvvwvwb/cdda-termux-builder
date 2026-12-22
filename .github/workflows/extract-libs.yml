@@ -88,6 +88,9 @@ jobs:
           set -e
           for apk in apks/*.apk; do
             base=$(basename "$apk" .apk)
+            # CDDA's official APK naming uses x64/x32 suffixes:
+            #   cdda-android-x64-*.apk -> 64-bit (arm64-v8a)
+            #   cdda-android-x32-*.apk -> 32-bit (armeabi-v7a)
             case "$base" in
               *x64*) arch=arm64; abi=arm64-v8a ;;
               *x32*) arch=arm32; abi=armeabi-v7a ;;

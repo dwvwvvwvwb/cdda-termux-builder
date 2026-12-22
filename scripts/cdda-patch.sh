@@ -10,10 +10,11 @@ WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-DDA}"
 PATCH_CACHE_DIR="${PATCH_CACHE_DIR:-$HOME/.cdda_patch_cache}"
 LIBS_REPO="${LIBS_REPO:-dwvwvvwvwb/cdda-termux-builder}"
 LIBS_ARCH="${LIBS_ARCH:-arm64}"    # arm64 or arm32, not x64/x32
-ABI="arm64-v8a"                    # keep in sync with LIBS_ARCH
 TAG_STATE="$HOME/.config/cdda-termux-builder/last_tag"
 NOTIFY="${NOTIFY:-true}"
 
+# Map LIBS_ARCH to the Android ABI name. x64/x32 are accepted as aliases
+# (they match CDDA's official APK naming, not the Android ABI names).
 case "$LIBS_ARCH" in
   arm64) ABI="arm64-v8a" ;;
   arm32) ABI="armeabi-v7a" ;;
@@ -82,6 +83,8 @@ case "$http_code" in
 esac
 
 # ---------- 3. Locate asset URL, size, digest ----------
+# Asset naming convention: cdda-libs-<arch>-<tag>.7z
+# (produced by .github/workflows/extract-libs.yml)
 ASSET_NAME="cdda-libs-${LIBS_ARCH}-${TARGET_TAG}.7z"
 [ -n "$LIBS_ARCH" ]  || { log_error "LIBS_ARCH is empty"; exit 1; }
 [ -n "$TARGET_TAG" ] || { log_error "TARGET_TAG is empty"; exit 1; }
