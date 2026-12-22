@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cdda-termux-builder\n"
-"Language: zh_CN\n"
+"Language: cat_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -456,11 +456,11 @@ msgstr "获取发布信息时网络出错了喵~ (´・ω・`)"
 msgid "Libs not yet extracted for %s"
 msgstr "尚未为 %s 提取库文件喵~"
 
-msgid "The extraction workflow runs hourly. Please retry in up to 1 hour."
-msgstr "提取工作流每小时运行一次喵~请最多等待 1 小时后重试喵~"
+msgid "The extraction workflow is manual-only; ask the maintainer to run it."
+msgstr "提取工作流为手动触发喵~请联系维护者运行喵~"
 
-msgid "If it is still missing after 1 hour, open an issue at:"
-msgstr "如果 1 小时后仍未出现喵~请在此提交 issue:"
+msgid "To request extraction, open an issue at:"
+msgstr "如需请求提取喵~请在此提交 issue 喵:"
 
 #. %s = LIBS_REPO, %s = target tag; %%20 is a literal %20 in the URL
 msgid "  https://github.com/%s/issues/new?title=extract-libs:%%20%s"

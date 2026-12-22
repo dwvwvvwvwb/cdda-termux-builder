@@ -64,8 +64,8 @@ case "$http_code" in
     200) ;;
     404)
         log_error "Libs not yet extracted for %s" "$TARGET_TAG"
-        log_error "The extraction workflow runs hourly. Please retry in up to 1 hour."
-        log_error "If it is still missing after 1 hour, open an issue at:"
+        log_error "The extraction workflow is manual-only; ask the maintainer to run it."
+        log_error "To request extraction, open an issue at:"
         log_error "  https://github.com/%s/issues/new?title=extract-libs:%%20%s" "$LIBS_REPO" "$TARGET_TAG"
         exit 1
         ;;

@@ -456,11 +456,11 @@ msgstr "获取发布信息时网络错误"
 msgid "Libs not yet extracted for %s"
 msgstr "尚未为 %s 提取库文件"
 
-msgid "The extraction workflow runs hourly. Please retry in up to 1 hour."
-msgstr "提取工作流每小时运行一次，请最多等待 1 小时后重试。"
+msgid "The extraction workflow is manual-only; ask the maintainer to run it."
+msgstr "提取工作流为手动触发，请联系维护者运行。"
 
-msgid "If it is still missing after 1 hour, open an issue at:"
-msgstr "如果 1 小时后仍未出现，请在此提交 issue："
+msgid "To request extraction, open an issue at:"
+msgstr "如需请求提取，请在此提交 issue："
 
 #. %s = LIBS_REPO, %s = target tag; %%20 is a literal %20 in the URL
 msgid "  https://github.com/%s/issues/new?title=extract-libs:%%20%s"
