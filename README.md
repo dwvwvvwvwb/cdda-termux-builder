@@ -55,7 +55,7 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
 
 On success, the APK is located at ~/Cataclysm-DDA/android/app/build/outputs/apk/.
 
-Usage
+## Usage
 
 ```
 ./cdda.sh [command] [options]
@@ -88,7 +88,7 @@ Environment variables:
   GITHUB_TOKEN    Optional GitHub Personal Access Token (see "GitHub Token" below)
 ```
 
-Language
+## Language
 
 The UI is localized via a single locales/zh_CN.po file in the main branch. On first run the language is resolved in this order:
 
@@ -161,7 +161,7 @@ Or per run:
 CDDA_LANG=zh_CN ./cdda.sh all --yes latest
 ```
 
-Examples
+## Examples
 
 ```bash
 # Interactive build of the latest release
@@ -228,7 +228,7 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 - `./cdda.sh build` has been run and an APK exists under `~/Cataclysm-DDA/android/app/build/outputs/apk/`;
 - For signing, `~/Cataclysm-DDA/android/keystore.properties` must exist and `apksigner` must be available (otherwise the output APK is unsigned).
 
-GitHub Token (Recommended)
+## GitHub Token (Recommended)
 
 If `pass` is installed and a `github_token` entry exists, `config` and `patch` load it automatically — no need to `export GITHUB_TOKEN`. By default it tries `github_token`, then `Git/github.com` — the entry that `setup-keychain-pass.sh` writes for its `git-credential-pass` helper. Set `GITHUB_TOKEN_PASS_ENTRY` to a whitespace-separated list to change the lookup order.
 
@@ -256,7 +256,7 @@ export GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 · Fine-grained token: select CleverRaven/Cataclysm-DDA and grant Contents: Read.
 · Without a token the script still works; it just warns about the lower limit and continues anonymously.
 
-Signing the APK (Optional)
+## Signing the APK (Optional)
 
 To produce a signed APK, place a keystore.properties file in Cataclysm-DDA/android/ before building.
 
@@ -271,7 +271,7 @@ keyPassword=your_key_password
 
 Gradle reads it automatically and signs the build.
 
-Speeding Up Subsequent Builds with ccache
+## Speeding Up Subsequent Builds with ccache
 
 ccache is installed automatically and enabled by default during builds. It caches compilation artifacts and significantly reduces rebuild time.
 
@@ -283,7 +283,7 @@ ccache is installed automatically and enabled by default during builds. It cache
 2. The cache is stored in ~/.ccache by default. Use ccache -s to view stats and ccache -C to clear it.
 3. Run the build command as usual (e.g. ./cdda.sh all --yes latest).
 
-How It Works
+## How It Works
 
 1. Bootstrap – install.sh installs git if missing, reuses an existing checkout of this repository at ~/cdda-termux-builder when present (no pull), or shallow-clones it otherwise, then execs into ./scripts/cdda.sh.
 2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, zip, python, and glslang via pkg (python3 and glslangValidator are required by the shader step; on Debian the validator is packaged as glslang-tools). Downloads and verifies the SDK (lzhiyong/termux-ndk). The NDK has three sources:
@@ -296,7 +296,7 @@ How It Works
 3. Configure – Shallow-clones the CDDA source over SSH when git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git succeeds (key already in ssh-agent), falling back to HTTPS otherwise, and checks out the specified tag. Resolves GITHUB_TOKEN from pass when unset. Creates local.properties with the SDK/NDK paths and version overrides.
 4. Build – Temporarily adds buildToolsVersion to app/build.gradle, selects the NDK host tag that actually exists (linux-x86_64 for r28b and r30, linux-aarch64 for the old r29 package), and runs ./gradlew assembleRelease (or debug). On success, locates the APK (>1MB) and sends a notification.
 
-Troubleshooting
+## Troubleshooting
 
 **"Permission denied" for clang++ in the NDK**
 
@@ -348,12 +348,12 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set GITHUB_TOKE
 
 `config` probes GitHub SSH with `BatchMode=yes`, so it never blocks on a passphrase prompt. Load the key into the agent first: `ssh-add ~/.ssh/id_ed25519` (or use the `ssha` helper), then rerun `./cdda.sh config`.
 
-Acknowledgements
+## Acknowledgements
 
 · dwvwvvwvwb for the aarch64-host r28b NDK build used here (ThinLTO + PGO, maintained alongside this script).
 · lzhiyong for the Termux-compatible Android SDK package, and for the aarch64 r29 NDK that made this project possible in the first place (that asset has since been removed from its releases; r30 remains).
 · The Cataclysm-DDA development team.
 
-License
+## License
 
 This project is licensed under the GNU General Public License v3.0 – see the LICENSE file for details.

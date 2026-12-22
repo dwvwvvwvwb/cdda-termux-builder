@@ -24,7 +24,7 @@
 ## 系统要求
 
 - Android 设备（建议 6GB+ 内存，剩余存储空间 15GB+）
-- Termux（推荐 [F-Droid 版本](https://f-droid.org/repo/com.termux_118.apk)）
+- Termux（推荐 [F-Droid 版本](https://f-droid.org/packages/com.termux)）
 - 稳定的网络连接（首次运行需下载约 600MB 的 NDK/SDK）
 
 ## 快速开始
@@ -55,7 +55,7 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
 
 构建成功后，APK 位于 ~/Cataclysm-DDA/android/app/build/outputs/apk/。
 
-使用说明
+## 使用说明
 
 ```
 ./cdda.sh [命令] [选项]
@@ -88,7 +88,7 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   GITHUB_TOKEN    可选的 GitHub Personal Access Token（见下方"GitHub 令牌"）
 ```
 
-界面语言
+## 界面语言
 
 界面文本通过 main 分支下的单一 locales/zh_CN.po 文件维护。首次运行时，语言按以下顺序解析：
 
@@ -156,7 +156,7 @@ send_notification "CDDA Build Complete" "APK generated" "$apk"
 CDDA_LANG=zh_CN ./cdda.sh all --yes latest
 ```
 
-示例
+## 示例
 
 ```bash
 # 交互式构建最新版本
@@ -223,7 +223,7 @@ termux-open ~/.cdda_patch_cache/cdda-termux-patched-<tag>.apk
 - 已运行过 `./cdda.sh build`，`~/Cataclysm-DDA/android/app/build/outputs/apk/` 下存在 APK；
 - 如需签名，`~/Cataclysm-DDA/android/keystore.properties` 存在且 `apksigner` 可用（否则输出未签名 APK）。
 
-GitHub 令牌（推荐）
+## GitHub 令牌（推荐）
 
 当 TAG=latest 时，脚本会请求 GitHub Releases API 解析最新标签。该端点可匿名访问，但限流差异很大：
 
@@ -251,7 +251,7 @@ pass insert -m Git/github.com     # username=dwvwvvwvwb / password=github_pat_..
 · fine-grained token：选择 CleverRaven/Cataclysm-DDA，权限给 Contents: Read。
 · 不设令牌脚本也能跑，只是会警告限流较低并继续匿名请求。
 
-签名 APK（可选）
+## 签名 APK（可选）
 
 如需生成已签名的 APK，请在构建前将 keystore.properties 文件放入 Cataclysm-DDA/android/ 目录。
 
@@ -266,7 +266,7 @@ keyPassword=your_key_password
 
 构建时 Gradle 会自动读取并签名。
 
-使用 ccache 加速后续构建
+## 使用 ccache 加速后续构建
 
 ccache 已自动安装，并在构建时默认启用。它可以缓存编译产物，显著减少重复构建的时间。
 
@@ -278,7 +278,7 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 2. 缓存默认保存在 ~/.ccache 目录。使用 ccache -s 查看统计，ccache -C 清理缓存。
 3. 正常执行构建命令（如 ./cdda.sh all --yes latest）。
 
-工作原理
+## 工作原理
 
 1. 引导 – install.sh 在缺少 git 时安装；如果 ~/cdda-termux-builder 已存在本仓库的 checkout 就直接复用（不拉取更新），否则浅克隆构建器仓库；随后 exec 进入 ./scripts/cdda.sh。
 2. 安装阶段 – 通过 pkg 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、zip、python、glslang（着色器编译步骤需要 python3 和 glslangValidator；Debian 上该验证器包名为 glslang-tools）。下载并校验 SDK（lzhiyong/termux-ndk）。NDK 有三种来源：
@@ -291,7 +291,7 @@ ccache 已自动安装，并在构建时默认启用。它可以缓存编译产�
 3. 配置阶段 – git ls-remote git@github.com:CleverRaven/Cataclysm-DDA.git 成功时（ssh-agent 中已有密钥）通过 SSH 浅克隆 CDDA 源码，否则回退到 HTTPS；切换到指定标签。GITHUB_TOKEN 未设置且装有 pass 时自动读取令牌。创建 local.properties，写入 SDK/NDK 路径和版本覆盖。
 4. 构建阶段 – 临时向 app/build.gradle 添加 buildToolsVersion，强制使用实际存在的 NDK 宿主机目录（r28b 和 r30 是 linux-x86_64，旧 r29 包是 linux-aarch64），运行 ./gradlew assembleRelease（或 debug）。成功后定位 APK（>1MB）并发送通知。
 
-常见问题
+## 常见问题
 
 **NDK 中 clang++ 权限被拒绝**
 
@@ -343,12 +343,12 @@ CDDA_NDK_TARBALL=~/my-ndk.tar.xz CDDA_NDK_SHA256= ./cdda.sh setup --ndk r29
 
 config 探测 SSH 时使用 BatchMode=yes，避免卡在密码提示上。请先把密钥加载到 agent：ssh-add ~/.ssh/id_ed25519（或使用 ssha），再重新运行 ./cdda.sh config。
 
-致谢
+## 致谢
 
 · dwvwvvwvwb 提供了本项目使用的 aarch64 宿主 r28b NDK 构建（ThinLTO + PGO，与脚本一同维护）。
 · lzhiyong 提供了 Termux 兼容的 Android SDK 包，以及最早让这个项目得以成立的 aarch64 r29 NDK（该附件后来已从其 release 中移除，r30 仍在）。
 · Cataclysm-DDA 开发团队。
 
-许可证
+## 许可证
 
 本项目采用 GNU General Public License v3.0 – 详见 LICENSE 文件。
