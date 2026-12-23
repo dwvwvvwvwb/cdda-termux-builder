@@ -320,6 +320,14 @@ Do not hand-edit the namespace: the element structure differs, and you would get
 
 A newly added `.cpp` was never picked up by the cached CMake configure, so `build.ninja` does not compile it. After a failed build the script scans the log for this error and repairs in two stages: stage 1 deletes only `CMakeCache.txt`, `*.ninja` and the AGP manifests under `android/app/.cxx` (object files are kept, so usually only the new file is compiled); stage 2 removes `.cxx` entirely. Repaired runs are logged as `build_android_*_autorepairN.log` with `auto-repair` markers in both the file and the terminal, for success and failure alike. Set `AUTO_REPAIR=false` to disable it. Ctrl+C counts as a failure: no retry, the failure notification still fires, the log gets an `[interrupted]` marker, and the script exits 130 (a normal build failure exits 1).
 
+**`ninja: error: ... missing and no known rule to make it` after a source update**
+
+The opposite case: upstream removes or reverts a `.cpp` (for example `src/water_splash.cpp`, added and then reverted upstream in December 2026). The checkout no longer has the file, but the cached `build.ninja` still lists it as an input and ninja aborts before CMake gets a chance to reconfigure. The same auto-repair loop catches this when the ninja error names a file that is gone and no longer tracked by git, then runs the same stage 1 / stage 2 cleanup. A file that git still tracks but that is missing on disk is treated as a broken checkout and is not auto-repaired. To fix it by hand, delete the stale cache and rebuild:
+
+```bash
+rm -rf ~/Cataclysm-DDA/android/app/.cxx
+```
+
 **Using your own NDK archive**
 
 ```bash

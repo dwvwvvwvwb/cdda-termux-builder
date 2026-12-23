@@ -315,6 +315,14 @@ mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/p
 
 新增的 `.cpp` 没被旧的 CMake 配置写进 `build.ninja`，链接时自然找不到实现。构建脚本会在失败后自动读取日志识别这类错误并分级修复：阶段 1 只删除 `android/app/.cxx` 下的 `CMakeCache.txt`、`*.ninja` 和 AGP 生成清单（保留 `.o` 目标文件，通常只需重编新增文件），阶段 2 才整个删除 `.cxx` 彻底重建。修复后的日志会带上 `_autorepairN` 后缀，文件内和终端输出都有 `auto-repair` 标记，成功与失败都会明确写出；设 `AUTO_REPAIR=false` 可关闭该功能。Ctrl+C 中断按失败处理：不再重试，仍会发送失败通知，日志写入 `[interrupted]` 标记，脚本以 130 退出（普通构建失败为 1）。
 
+**源码更新后 `ninja: error: ... missing and no known rule to make it`**
+
+反过来也一样：上游删除或回滚了某个 `.cpp`（比如 2026 年 12 月先合入又回滚的 `src/water_splash.cpp`），本地源码树里已经没有这个文件，但缓存里的 `build.ninja` 还把它当输入，ninja 直接报错退出，根本轮不到 CMake 重新配置。脚本现在也会识别这类错误：只要 ninja 指向的文件在磁盘上不存在、且 git 已不再跟踪它，就按同样的阶段 1 / 阶段 2 清理缓存后重试。如果文件仍被 git 跟踪却从磁盘上消失了，则视为源码树损坏，不会自动修复。想手动处理就删掉旧缓存再构建：
+
+```bash
+rm -rf ~/Cataclysm-DDA/android/app/.cxx
+```
+
 **使用自己的 NDK 压缩包**
 
 ```bash

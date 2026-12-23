@@ -775,8 +775,11 @@ msgstr "自动修复（阶段 %s/%s）：删除 %s 以完整重新执行 CMake �
 msgid "Auto-repair skipped: link error looks like a real missing symbol (CMake state is newer than sources)"
 msgstr "跳过自动修复：该链接错误更像是真的缺少符号（CMake 状态比源码更新）"
 
-msgid "Auto-repair triggered (stage %s/%s): undefined symbol caused by stale CMake cache; rebuilding"
-msgstr "触发自动修复（阶段 %s/%s）：符号未定义由过期的 CMake 缓存导致，重新构建"
+msgid "Auto-repair triggered (stage %s/%s): %s; rebuilding"
+msgstr "触发自动修复（阶段 %s/%s）：%s，重新构建"
+
+msgid "ninja still references removed source: %s"
+msgstr "ninja 仍引用已移除的源文件：%s"
 
 msgid "Newer source than build.ninja: %s"
 msgstr "比 build.ninja 更新的源文件：%s"
